@@ -12,7 +12,7 @@ import { site } from '../site.config';
   <div class="container">
     <div class="page-head">
       <h1>Using Start Launcher</h1>
-      <p class="lead">Everything in version 1.0: installing, creating shortcuts, scripts and templates, syncing between PCs, and what happens when something goes wrong.</p>
+      <p class="lead">Everything in the current version: installing, creating shortcuts, scripts and templates, syncing between PCs, and what happens when something goes wrong.</p>
     </div>
 
     <div class="docs">
@@ -46,11 +46,11 @@ import { site } from '../site.config';
           <h2 id="install-h">Installation</h2>
           <p>Start Launcher runs on Windows 10 and 11, x64. It installs for your user account only and does not need administrator rights.</p>
           <ol>
-            <li>Download <code>STARTLAUNCHER-&lt;version&gt;-setup.exe</code> from the <a href="download.html">download page</a>, or run <code>winget install --id {site.wingetId} -e</code>.</li>
+            <li>Download <code>STARTLAUNCHER-&lt;version&gt;-setup.exe</code> from the <a href="download.html">download page</a>. A winget package is coming soon.</li>
             <li>Run the installer. It installs into <code>%LOCALAPPDATA%\Programs\STARTLAUNCHER\</code> and adds a <strong>STARTLAUNCHER</strong> entry to your Start Menu.</li>
             <li>Open <strong>STARTLAUNCHER</strong> from the Start Menu. On the first start it creates an empty library at <code>%LOCALAPPDATA%\STARTLAUNCHER\startlauncher.json</code>.</li>
           </ol>
-          <p>The build is self-contained, so you don’t need to install .NET separately. Updates come from GitHub Releases or winget; version 1.0 has no built-in update check.</p>
+          <p>The build is self-contained, so you don’t need to install .NET separately. At startup the app checks GitHub for a newer version and shows a banner with a download link when one is out. You can turn that off in the settings.</p>
         </section>
 
         <section id="first-shortcut" aria-labelledby="first-h">
@@ -155,7 +155,7 @@ import { site } from '../site.config';
             <dt>PowerShell</dt>
             <dd>Saved as a <code>.ps1</code> file. The <strong>PowerShell edition</strong> is <strong>Auto</strong> (PowerShell 7 if installed, otherwise Windows PowerShell), <strong>pwsh</strong>, or <strong>Windows PowerShell</strong>. If you choose pwsh and it isn’t installed on a PC, that PC uses Windows PowerShell and the list shows ⚠ “pwsh not found”. Scripts run with <code>-ExecutionPolicy Bypass</code> for that one process; your execution policy is not changed. Your PowerShell profile is not loaded unless you tick <strong>Load PowerShell profile</strong>.</dd>
           </dl>
-          <p>Bash (Git Bash or WSL) is not available in 1.0; it is planned for 1.1.</p>
+          <p>Bash (Git Bash or WSL) is not supported as a shell. To run a Bash script, call <code>bash.exe</code> or <code>wsl.exe</code> from a CMD or PowerShell script.</p>
 
           <h3>Your script is saved verbatim</h3>
           <p>Start Launcher does not escape, rewrite or expand your script text. Only a short header is put in front of it: <code>chcp 65001</code> (UTF-8) for CMD, a change to the working folder if you set one, and your environment variables. For CMD the generated file looks like this:</p>
@@ -325,7 +325,7 @@ git status</code></pre>
             <li>Shortcuts it doesn’t understand are listed as “unsupported type” and skipped.</li>
             <li>It never writes the file, so no data from the newer version is lost.</li>
           </ul>
-          <p>Update Start Launcher on this PC (<a href="download.html">download</a> or <code>winget upgrade --id {site.wingetId}</code>) to edit again.</p>
+          <p>Update Start Launcher on this PC (<a href="download.html">download</a>) to edit again.</p>
         </section>
 
         <section id="recovery" aria-labelledby="recovery-h">
@@ -348,7 +348,7 @@ git status</code></pre>
             <dt>Theme</dt><dd>System (follow Windows), Light or Dark.</dd>
             <dt>Start Menu → Regenerate now</dt><dd>Rebuilds all Start Launcher entries from the library. This also happens automatically on start, after every save and when a synced change arrives while the app is open.</dd>
             <dt>License</dt><dd>Shows “Personal use” or “Commercial license — licensed to …”. <strong>Load license file…</strong> and <strong>Buy commercial license</strong>.</dd>
-            <dt>About</dt><dd>Version, local data folder, and links to the website, user guide and release notes.</dd>
+            <dt>About</dt><dd><strong>Check for updates at startup</strong> (on by default), the version, the local data folder, and links to the website, user guide and release notes.</dd>
           </dl>
         </section>
 
@@ -378,8 +378,8 @@ git status</code></pre>
 
         <section id="upgrade-uninstall" aria-labelledby="uu-h">
           <h2 id="uu-h">Upgrade and uninstall</h2>
-          <p><strong>Upgrade:</strong> run the new installer or <code>winget upgrade --id {site.wingetId}</code>. Your library and settings are kept, and the Start Menu entries are regenerated.</p>
-          <p><strong>Uninstall</strong> (Windows Settings → Apps, or <code>winget uninstall --id {site.wingetId}</code>):</p>
+          <p><strong>Upgrade:</strong> run the new installer over the old one. Your library and settings are kept, and the Start Menu entries are regenerated.</p>
+          <p><strong>Uninstall</strong> (Windows Settings → Apps → Installed apps):</p>
           <ul>
             <li>All Start Menu entries created by Start Launcher, the generated scripts and icons, the app’s own Start Menu entry and the program files are always removed.</li>
             <li>You are asked <strong>“Keep your shortcut library and settings?”</strong> The default is Keep; reinstalling later restores all your shortcuts. A silent uninstall keeps the data.</li>

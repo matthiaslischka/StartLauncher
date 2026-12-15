@@ -4,51 +4,65 @@ import { site } from '../site.config';
 ---
 <Base
   page="license.html"
-  title="License summary – Start Launcher"
-  description="Plain-language summary of Start Launcher licensing: free for personal use, a one-time license for commercial use, honor system without activation."
-  ogTitle="Start Launcher license summary"
-  ogDescription="Free for personal use. One-time, perpetual license for commercial use. No activation."
+  title="License – Start Launcher"
+  description="Start Launcher is open source under the MIT License. Personal use is free; for paid work, please buy a one-time commercial license (honor system, no activation)."
+  ogTitle="Start Launcher license"
+  ogDescription="MIT-licensed and free for personal use. One-time, perpetual commercial license for paid work, on the honor system."
 >
   <div class="container">
     <div class="page-head">
-      <h1>License summary</h1>
-      <p class="lead">How Start Launcher is licensed, in plain language.</p>
+      <h1>License</h1>
+      <p class="lead">Open source under the MIT License. Free for personal use. If it helps you with paid work, please buy a license.</p>
     </div>
 
     <div class="prose" style="padding-bottom:72px">
-      <div class="draft-banner" role="note">
-        <strong>Draft summary, not the license agreement.</strong>
-        This page is not a legal text. The end-user license agreement (EULA) is still being written. Once it is published, the EULA applies, and this summary may change to match it.
-      </div>
-
       <section id="summary" aria-labelledby="summary-h">
-        <h2 id="summary-h">Summary</h2>
+        <h2 id="summary-h">In short</h2>
         <ul>
+          <li><strong>Open source.</strong> The source code and every release are published under the <a href="#mit">MIT License</a>.</li>
           <li><strong>Personal use is free.</strong> Private, non-commercial use needs no key and no registration.</li>
-          <li><strong>Commercial use needs a license.</strong> The working definition of commercial use is “any use in connection with paid work”.</li>
-          <li><strong>One-time and perpetual.</strong> The commercial license is a single payment (proposed: {site.price} per seat), not a subscription.</li>
-          <li><strong>Honor system.</strong> All features are available to everyone. There is no activation, no online check, no feature limit and no reminder dialog.</li>
+          <li><strong>Commercial use: please buy a license.</strong> If you use Start Launcher in connection with paid work, buy a commercial license. One seat covers one person, on all of that person’s PCs.</li>
+          <li><strong>One-time and perpetual.</strong> {site.price} per seat (plus VAT where applicable), a single payment, not a subscription. Later versions are included.</li>
+          <li><strong>Honor system.</strong> The MIT License does not force you to pay, and the app does not either: every feature works for everyone, with no activation, no online check, no feature limit and no reminder dialog. A license is how you support the work.</li>
           <li><strong>License file.</strong> Buyers receive a signed license file. <strong>Settings → License → Load license file…</strong> verifies it offline and shows “Commercial license — licensed to …”.</li>
-          <li><strong>Payment.</strong> Purchases go through a merchant of record that issues invoices and handles EU VAT.</li>
+          <li><strong>How to buy.</strong> The button below opens a pre-filled e-mail. Fill in the number of seats and your company details, and you receive an invoice with payment instructions, then the license file.</li>
         </ul>
-        <p>Not decided yet, and left to the EULA: what exactly a seat covers (people or devices), updates, transfer of a license, and deployment within organizations.</p>
         <p><a class="btn btn-primary" href={site.buyUrl}>Buy commercial license</a></p>
       </section>
 
-      <section id="eula" aria-labelledby="eula-h">
-        <h2 id="eula-h">End-user license agreement</h2>
-        <!-- TODO: insert the final EULA text here (definition of commercial use, seats/devices, updates, transfer, organizational deployment). Legal to-do; do not publish without it. -->
-        <div class="todo" role="note">
-          <p><strong>TODO:</strong> the EULA will be published here before the first release.</p>
-        </div>
+      <section id="mit" aria-labelledby="mit-h">
+        <h2 id="mit-h">MIT License</h2>
+        <p>The same text is in the <a href={`${site.github}/blob/master/LICENSE`}>LICENSE file on GitHub</a>.</p>
+<pre class="license-text"><code>MIT License
+
+Copyright (c) {site.copyrightYear} {site.copyrightHolder}
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</code></pre>
       </section>
 
       <section id="third-party" aria-labelledby="tp-h">
-        <h2 id="tp-h">Third-party notices</h2>
-        <!-- TODO: list third-party components and their licenses (e.g. the .NET runtime bundled in the self-contained build, CommunityToolkit.Mvvm) and the rocket icon's attribution once its license is verified. -->
-        <div class="todo" role="note">
-          <p><strong>TODO:</strong> notices for third-party components and artwork will be listed here.</p>
-        </div>
+        <h2 id="tp-h">Third-party components</h2>
+        <p>The installer contains a self-contained build that bundles these components:</p>
+        <ul>
+          <li><strong>.NET runtime and WPF</strong>, © .NET Foundation and Contributors, MIT License (<a href="https://github.com/dotnet/runtime/blob/main/LICENSE.TXT">dotnet/runtime</a>, <a href="https://github.com/dotnet/wpf/blob/main/LICENSE.TXT">dotnet/wpf</a>). The runtime also contains third-party code listed in its <a href="https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT">third-party notices</a>.</li>
+          <li><strong>CommunityToolkit.Mvvm</strong>, © .NET Foundation and Contributors, MIT License (<a href="https://github.com/CommunityToolkit/dotnet/blob/main/License.md">CommunityToolkit/dotnet</a>).</li>
+        </ul>
       </section>
     </div>
   </div>

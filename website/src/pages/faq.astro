@@ -36,7 +36,7 @@ import { site } from '../site.config';
       <details id="store">
         <summary>Why isn’t it in the Microsoft Store?</summary>
         <div class="answer">
-          <p>Store apps are packaged as MSIX, and MSIX redirects writes to <code>%APPDATA%</code> into a private location. The Start Menu entries Start Launcher generates would then be invisible to Windows. It is distributed through GitHub Releases and winget instead.</p>
+          <p>Store apps are packaged as MSIX, and MSIX redirects writes to <code>%APPDATA%</code> into a private location. The Start Menu entries Start Launcher generates would then be invisible to Windows. It is distributed through GitHub Releases instead, and a winget package is coming soon.</p>
         </div>
       </details>
 
@@ -52,14 +52,14 @@ import { site } from '../site.config';
       <details id="hidden">
         <summary>Can I run a script completely hidden?</summary>
         <div class="answer">
-          <p>Not in 1.0. Hiding the console would need a helper program (a VBS or launcher shim) between the Start Menu and your script. Start Launcher avoids that on purpose, so your shortcuts never depend on it. Only Normal and Minimized are supported.</p>
+          <p>No. Hiding the console would need a helper program (a VBS or launcher shim) between the Start Menu and your script. Start Launcher avoids that on purpose, so your shortcuts never depend on it. Only Normal and Minimized are supported.</p>
         </div>
       </details>
 
       <details id="bash">
         <summary>Can I use Bash (Git Bash or WSL)?</summary>
         <div class="answer">
-          <p>Not yet. Version 1.0 supports CMD and PowerShell. Bash is planned for 1.1. Until then you can create a CMD or PowerShell script that calls <code>bash.exe</code> or <code>wsl.exe</code> yourself.</p>
+          <p>Not as a shell of its own. Script shortcuts support CMD and PowerShell. To run Bash, create a CMD or PowerShell script that calls <code>bash.exe</code> or <code>wsl.exe</code>.</p>
         </div>
       </details>
 
@@ -87,7 +87,7 @@ import { site } from '../site.config';
       <details id="secrets">
         <summary>Can I store passwords or API tokens in a shortcut?</summary>
         <div class="answer">
-          <p>Please don’t. Environment variables and script text are stored as plain text in your library, its backups, exports and any synced copy. Version 1.0 has no secret storage.</p>
+          <p>Please don’t. Environment variables and script text are stored as plain text in your library, its backups, exports and any synced copy. Start Launcher has no secret storage.</p>
         </div>
       </details>
 
@@ -140,7 +140,7 @@ import { site } from '../site.config';
       <details id="uninstall">
         <summary>How do I uninstall but keep my shortcuts?</summary>
         <div class="answer">
-          <p>Uninstall from Windows Settings → Apps or with <code>winget uninstall</code>. All generated Start Menu entries, scripts and icons are removed in any case. When asked <strong>“Keep your shortcut library and settings?”</strong>, choose Keep (the default). If you reinstall later, all your shortcuts come back. A library stored outside <code>%LOCALAPPDATA%\STARTLAUNCHER\</code>, for example in Dropbox, is never deleted, even if you choose to remove your data.</p>
+          <p>Uninstall from Windows Settings → Apps → Installed apps. All generated Start Menu entries, scripts and icons are removed in any case. When asked <strong>“Keep your shortcut library and settings?”</strong>, choose Keep (the default). If you reinstall later, all your shortcuts come back. A library stored outside <code>%LOCALAPPDATA%\STARTLAUNCHER\</code>, for example in Dropbox, is never deleted, even if you choose to remove your data.</p>
         </div>
       </details>
 
@@ -149,14 +149,14 @@ import { site } from '../site.config';
       <details id="free">
         <summary>Is it free?</summary>
         <div class="answer">
-          <p>For personal, non-commercial use, yes: no key, no registration. Commercial use needs a one-time, perpetual license. The proposed price is {site.price} per seat. All features work for everyone either way; there is no activation, no online check and no reminder dialog.</p>
+          <p>For personal, non-commercial use, yes: no key, no registration. If you use it for paid work, please buy a one-time, perpetual commercial license: {site.price} per seat. It is an honor system. All features work for everyone either way; there is no activation, no online check and no reminder dialog.</p>
         </div>
       </details>
 
       <details id="commercial">
         <summary>What counts as commercial use?</summary>
         <div class="answer">
-          <p>The working definition is “any use in connection with paid work”. If Start Launcher helps you do your job, it is commercial use. The exact terms (seats, devices, organizations) will be in the license agreement, which is still being written. See the <a href="license.html">license summary</a>.</p>
+          <p>Any use in connection with paid work. If Start Launcher helps you do your job, it is commercial use. One seat covers one person, on all of that person’s PCs. See the <a href="license.html">license page</a>.</p>
         </div>
       </details>
 

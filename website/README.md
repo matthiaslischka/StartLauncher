@@ -13,12 +13,12 @@ Facts on these pages come from the app (`app/`): `STARTLAUNCHER-SPEC.md`, `docs/
 ```
 src/site.config.ts      launch values: domain, GitHub repo, winget id, buy URL, price, copyright holder
 src/layouts/Base.astro  <head>, Open Graph tags, header/nav, footer (shared by every page)
-src/pages/index.astro   landing: hero, scroll story (5 steps, sticky app stage) + demo video, types, features, statement, pricing teaser, CTA
+src/pages/index.astro   landing: hero, scroll story (5 steps, sticky app stage), full-screen demo video, features, statement + pricing teaser
 src/components/         Shot (themed screenshot), TypeIcon (type glyphs), StartMenuScene (.lnk folder mock for story step 5)
 src/pages/docs.astro    documentation (install, types, scripts, templates, sync, recovery, settings, troubleshooting, ...)
 src/pages/faq.astro     20 questions in <details> accordions
 src/pages/download.astro GitHub Releases + winget, requirements, SHA-256 check, install/upgrade/uninstall, pricing
-src/pages/license.astro license summary (DRAFT) + EULA placeholder + third-party notices placeholder
+src/pages/license.astro MIT license, honor-system commercial license, third-party components
 src/pages/privacy.astro app and website privacy
 src/pages/legal.astro   legal notice (Impressum, § 5 ECG / § 25 MedienG), from matthiaslischka.at
 public/styles.css       shared styles; light/dark tokens on :root
@@ -43,7 +43,8 @@ Behaviour notes:
   `localStorage` (`sl-theme`). Choosing the system theme again clears the stored value.
 - Screenshots use `<picture>` with a `prefers-color-scheme: dark` source. `site.js` rewrites
   the `media` of `source[data-theme-source]` when the visitor forces a theme.
-- The demo video is a poster tile with a play button in "Setup in Seconds". It links to
+- The demo video fills the screen below the scroll story and plays muted and looped while it is
+  in view (Pause button). Without JS it shows the poster. "Watch from the start" links to
   `assets/demo.mp4` (no-JS fallback); with JS, `site.js` opens it in a `<dialog>` lightbox with
   native controls and stops it on close. On touch devices it opens straight into fullscreen,
   locked to landscape where supported (Android); leaving fullscreen closes it. The video (30 s, edited from a 68 s screen recording: sped up, with zoom and pan) has no audio track.
@@ -79,25 +80,19 @@ other than the `github`, `domain` and `buyUrl` (an https URL or its `mailto:` li
 `src/site.config.ts`, on `<img>` without `alt`, on a missing `<title>` or meta description, and on
 any external reference in `styles.css` or `site.js`.
 
-## Placeholder / TODO checklist
+## Launch values and open items
 
-Items 1, 3, 6, 7 and 14 are single values in `src/site.config.ts`. Find the rest with
-`grep -rn "TODO" src`.
+`src/site.config.ts` holds the values that change: `buyUrl` (pre-filled purchase e-mail; replace
+with a checkout URL if a merchant of record is added later, and keep it consistent with the app's
+Buy link), `price` (shown as "plus VAT where applicable"), `exampleVersion` (bump with each
+release), `domain` (for a custom domain also add `public/CNAME`), `github` and `wingetId`.
 
-| # | What | Where | Replace with |
-|---|------|-------|--------------|
-| 1 | **Buy URL** pre-filled `mailto:` purchase e-mail | `site.config.ts` → `buyUrl` | Replace with a checkout URL if a merchant of record (Paddle, Lemon Squeezy) is added later. Keep it consistent with the app's configurable Buy URL. |
-| 2 | **GitHub owner/repo** | `site.config.ts` → `github` | Done: https://github.com/matthiaslischka/startlauncher. The installer and the winget manifests use it too. |
-| 3 | **Final price** €19 (proposed) | `site.config.ts` → `price` | Final price. Also decide whether to show prices incl./excl. VAT. |
-| 4 | **EULA** | license.html `#eula` | The final license agreement (definition of commercial use, seats/devices, updates, transfer, organizational deployment). Legal to-do; also review the "License summary" wording against it and remove the "Draft" banner. |
-| 5 | **Rocket icon license** | `assets/logo.png`, `assets/favicon.ico`; comments next to every use | Verify the license; add attribution to license.html `#third-party` if required, or replace the icon. |
-| 6 | **winget identifier** `MatthiasLischka.StartLauncher` | `site.config.ts` → `wingetId` | Set. The `winget install` command works once the first submission is accepted. |
-| 7 | **Site domain** `https://matthiaslischka.github.io/startlauncher` | `site.config.ts` → `domain` | Set to the GitHub Pages URL. For a custom domain, change it and add `public/CNAME`. |
-| 8 | **Third-party notices** | license.html `#third-party` | Notices for bundled components (.NET runtime in the self-contained build, CommunityToolkit.Mvvm) and artwork. |
-| 9 | **Publisher / copyright holder** | `site.config.ts` → `copyrightHolder` | Done: Matthias Lischka. |
-| 10 | **Imprint / contact** | `src/pages/legal.astro` | Done: English version of the legal notice on matthiaslischka.at. Keep the two in sync when the address or trade details change. |
-| 11 | **Payment provider privacy** | privacy.html `#purchase` | Name the provider and link its privacy policy. |
-| 12 | **Hosting / server logs** | privacy.html `#website` | Describe the host's logging (if any). |
-| 13 | **SmartScreen callout** | download.html `#verify` | Remove or adjust once releases are code-signed. |
-| 14 | **Version in examples** `1.0.0` | `site.config.ts` → `exampleVersion` | Current version, or leave as an example. |
-| 15 | **"Report an issue" link** | footer, docs.html troubleshooting | Point it elsewhere if issues aren't public on GitHub. |
+Still open (`grep -rn "TODO" src`):
+
+- **Rocket icon license** (`assets/logo.png`, `assets/favicon.ico`): verify it, then add the
+  attribution to license.html `#third-party` if required, or replace the icon.
+- **winget:** once the package is accepted, replace the "Coming soon" card on download.html and
+  add the `winget install/upgrade/uninstall` commands back to the docs, FAQ and download pages.
+- **SmartScreen callout** (download.html `#verify`): adjust once releases are code-signed.
+- **Legal notice** (`legal.astro`): keep it in sync with matthiaslischka.at when the address or
+  trade details change.

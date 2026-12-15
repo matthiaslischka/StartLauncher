@@ -5,7 +5,8 @@ Checks every *.html file in dist/:
   - tag balance (html.parser; void elements ignored), duplicate ids
   - every href/src/srcset/poster target exists; #fragments exist in the target page
   - no external URLs except the GitHub repo, site domain and author URL from src/site.config.ts
-    (legal.html may also use mailto:/tel: and link to the WKO register and RIS)
+    (legal.html may also use mailto:/tel: and link to the WKO register and RIS; license.html
+    and privacy.html may link to third-party licenses and GitHub's privacy statement)
   - every <img> has an alt attribute; every page has <title>, meta description, <main>
   - styles.css / site.js reference no external resources
 Exit code 0 = all good, 1 = problems found.
@@ -38,6 +39,12 @@ ALLOWED_EXTERNAL = tuple(
 LEGAL_PAGE = "legal.html"
 LEGAL_EXTERNAL = ("https://firmen.wko.at/", "https://www.ris.bka.gv.at")
 LEGAL_SCHEMES = ("mailto:", "tel:")
+# Other pages that cite outside sources: the license page links the third-party licenses, the
+# privacy page the host's privacy statement.
+PAGE_EXTERNAL = {
+    "license.html": ("https://github.com/dotnet/", "https://github.com/CommunityToolkit/"),
+    "privacy.html": ("https://docs.github.com/",),
+}
 PLACEHOLDER_FRAGMENTS = {"#TODO-buy-url"}
 # The buy URL may be a mailto: link (purchase by e-mail).
 BUY_URL = config_value("buyUrl")
@@ -122,6 +129,8 @@ def main():
             checked += 1
             where = f"{name}:{line} {tag}[{attr}]={url}"
             if name == LEGAL_PAGE and url.startswith(LEGAL_SCHEMES + LEGAL_EXTERNAL):
+                continue
+            if url.startswith(PAGE_EXTERNAL.get(name, ("\0",))):
                 continue
             if url == BUY_URL and url.startswith("mailto:"):
                 continue
