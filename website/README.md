@@ -46,7 +46,7 @@ Behaviour notes:
 - The demo video is a poster tile with a play button in "Setup in Seconds". It links to
   `assets/demo.mp4` (no-JS fallback); with JS, `site.js` opens it in a `<dialog>` lightbox with
   native controls and stops it on close. On touch devices it opens straight into fullscreen,
-  locked to landscape where supported (Android); leaving fullscreen closes it. The video (68 s, starting with the app already open) has no audio track.
+  locked to landscape where supported (Android); leaving fullscreen closes it. The video (30 s, edited from a 68 s screen recording: sped up, with zoom and pan) has no audio track.
 - The mobile menu collapses below 820 px only when JS is running (`html.js`).
 
 ## Develop

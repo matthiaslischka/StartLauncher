@@ -987,17 +987,57 @@ picture.shot-editor { display: block; max-width: 420px; }
 .story-stage .layer-scene.is-shown .lnk-facts li { --i: 7; }
 .story-stage .layer-scene.is-shown .lnk-facts li + li { --i: 8.5; }
 
-/* ---------- Demo video next to a short text ---------- */
-.story-demo {
-  display: grid; gap: 24px 40px; align-items: center; max-width: 900px; margin: clamp(56px, 8vw, 96px) auto 0;
-  padding: clamp(18px, 3vw, 28px); border-radius: 24px;
-  background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow);
+/* ---------- Demo video: a full-screen section, edge to edge, no frame ---------- */
+.demo-full {
+  position: relative; isolation: isolate; overflow: hidden; background: #0b0b12; color: #fff;
+  aspect-ratio: 16 / 9;
 }
-.story-demo .video-tile { max-width: none; }
-.story-demo-text h3 { font-size: 1.5rem; }
-.story-demo-text p { color: var(--fg-muted); }
-.story-demo-text p:last-child { margin: 0; }
-@media (min-width: 720px) { .story-demo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+/* the whole frame is always visible (contain); a blurred copy of the poster fills the strips beside it */
+.demo-backdrop {
+  position: absolute; inset: -40px; z-index: -1; width: calc(100% + 80px); height: calc(100% + 80px);
+  max-width: none; object-fit: cover; filter: blur(28px) brightness(0.55) saturate(1.1);
+}
+.demo-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.demo-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px;
+  padding: clamp(40px, 8vw, 96px) max(28px, calc((100vw - var(--maxw)) / 2 + 28px)) clamp(16px, 3vw, 32px);
+  background: linear-gradient(180deg, transparent, rgb(6 6 14 / 0.55) 45%, rgb(6 6 14 / 0.8));
+  pointer-events: none;
+}
+.demo-bar > * { pointer-events: auto; }
+.demo-caption h2 { margin: 0 0 4px; font-size: clamp(1.15rem, 2vw, 1.6rem); letter-spacing: -0.02em; color: #fff; }
+.demo-caption p { margin: 0; color: rgb(255 255 255 / 0.78); font-size: 0.98rem; }
+.demo-actions { display: flex; align-items: center; gap: 10px; }
+.demo-toggle, .demo-watch {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px;
+  border-radius: 999px; font: inherit; font-size: 0.92rem; font-weight: 600; color: #fff; text-decoration: none;
+  background: rgb(255 255 255 / 0.14); border: 1px solid rgb(255 255 255 / 0.28); cursor: pointer;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: background 0.2s;
+}
+.demo-toggle:hover, .demo-watch:hover { background: rgb(255 255 255 / 0.24); color: #fff; }
+.demo-toggle[hidden] { display: none; }
+.demo-toggle svg { width: 16px; height: 16px; }
+.demo-toggle .i-play, .demo-toggle.is-paused .i-pause { display: none; }
+.demo-toggle.is-paused .i-play { display: block; }
+@media (max-width: 719px) {
+  /* on phones the caption sits under the video instead of over it */
+  .demo-full { aspect-ratio: auto; }
+  .demo-video { position: static; aspect-ratio: 16 / 9; height: auto; }
+  .demo-backdrop { display: none; }
+  .demo-bar { position: static; background: none; padding: 18px 20px 28px; }
+}
+@media (min-width: 960px) {
+  /* wide screens: the video fills the screen below the header */
+  .demo-full { aspect-ratio: auto; height: calc(100vh - 69px); height: calc(100svh - 69px); min-height: 480px; }
+  .js .story { padding-bottom: 0; }
+  .closing-full .section-statement { padding-top: 32px; }
+  .closing-full .section-after-statement { padding-bottom: 32px; }
+  .section-full, .closing-full {
+    min-height: calc(100vh - 69px); min-height: calc(100svh - 69px);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+}
 
 /* ---------- Type cards with app-style icons ---------- */
 .type-card h3::before { content: none; }
@@ -1020,41 +1060,6 @@ picture.shot-editor { display: block; max-width: 420px; }
   .js .card.reveal.is-visible { transition: opacity 0.7s ease calc(var(--i, 0) * 90ms), transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * 90ms), border-color 0.2s, box-shadow 0.2s; }
   .js .card.reveal.is-visible:hover { transition-delay: 0s; }
 }
-
-/* ---------- Final call to action ---------- */
-.cta { padding: 0 0 clamp(64px, 9vw, 112px); }
-.cta-panel {
-  position: relative; isolation: isolate; overflow: hidden; text-align: center;
-  padding: clamp(40px, 7vw, 80px) clamp(20px, 5vw, 64px);
-  border-radius: 28px; border: 1px solid var(--border-strong); background: var(--bg-elev);
-  box-shadow: var(--shadow-lg);
-}
-.cta-panel::before, .cta-panel::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.cta-panel::before {
-  background:
-    radial-gradient(ellipse 60% 70% at 50% 0%, var(--glow), transparent 70%),
-    radial-gradient(ellipse 50% 60% at 100% 100%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 70%),
-    radial-gradient(ellipse 50% 60% at 0% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
-}
-.cta-panel::after {
-  background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 22px 22px;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000, transparent 75%);
-  mask-image: radial-gradient(ellipse at center, #000, transparent 75%);
-}
-.cta-logo {
-  width: 64px; height: 64px; margin: 0 auto 22px; border-radius: 17px;
-  box-shadow: 0 2px 6px rgba(20, 20, 60, 0.12), 0 14px 32px -10px var(--accent);
-}
-.cta-panel h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
-.cta-keys {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
-  margin: 4px 0 30px; font-size: clamp(1.05rem, 2.2vw, 1.35rem); font-weight: 600;
-}
-.cta-keys kbd { color: var(--accent); font-size: 0.85em; padding: 0.1em 0.5em; box-shadow: var(--shadow-sm); }
-.cta-keys .rot-typed { font-size: 0.9em; }
-.cta-panel .btn-row { justify-content: center; }
-.cta-panel .btn { min-height: 48px; padding: 12px 24px; }
-.cta-meta { margin: 22px 0 0; font-size: 0.92rem; color: var(--fg-muted); }
 
 /* ---------- Reduced motion: same layout, instant switches, no tilt ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -1101,4 +1106,4 @@ picture.shot-editor { display: block; max-width: 420px; }
   display: flex; flex-direction: column; justify-content: center;
 }
 .story { border-top: 0; }
-#how-it-works { scroll-margin-top: 69px; }
+#how-it-works, #demo, #features, #closing { scroll-margin-top: 69px; }

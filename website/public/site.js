@@ -213,35 +213,50 @@
     window.addEventListener("resize", request);
   }
 
-  // ---------- Hero -> story snap (home page, wide screens) ----------
-  // The hero fills the first screen. The first scroll down from it glides straight to the
-  // story, where the screenshots start; scrolling up from the story's start glides back.
+  // ---------- Full-screen snaps (home page, wide screens) ----------
+  // The hero, the demo video, the features and the closing screen each fill (at least) a screen.
+  // Scrolling between them glides a whole screen at a time: hero -> story start, then
+  // last story step -> video -> features -> closing, and back up the same way. A panel taller
+  // than the screen scrolls normally until its end is in view. Inside the story it is normal too.
   var hero = document.querySelector(".home .hero");
   var storyEl = document.getElementById("how-it-works");
   if (hero && storyEl && window.matchMedia) {
     var wide = window.matchMedia("(min-width: 960px)");
     var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    var gliding = false;
-    var storyTop = function () {
-      var header = document.querySelector(".site-header");
-      return storyEl.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0);
+    var storySteps = storyEl.querySelectorAll(".story-step");
+    var header = document.querySelector(".site-header");
+    // consecutive full-screen panels after the story; the last story step is the first one
+    var chain = [storySteps[storySteps.length - 1], document.getElementById("demo"),
+      document.getElementById("features"), document.getElementById("closing")].filter(Boolean);
+    var glideUntil = 0;
+    var gliding = function () { return Date.now() < glideUntil; };
+    var headerH = function () { return header ? header.offsetHeight : 0; };
+    // scroll position at which el's top meets the bottom of the sticky header
+    var topOf = function (el) {
+      return Math.round(el.getBoundingClientRect().top + window.scrollY - headerH());
     };
     var glide = function (y) {
-      gliding = true;
+      glideUntil = Date.now() + (calm.matches ? 50 : 900);
       window.scrollTo({ top: y, behavior: calm.matches ? "auto" : "smooth" });
-      setTimeout(function () { gliding = false; }, calm.matches ? 50 : 900);
     };
     // returns true when it handled the scroll
     var snap = function (down) {
       if (!wide.matches) return false;
-      var y = window.scrollY, target = storyTop();
-      if (down && y < target - 4) { glide(target); return true; }
-      if (!down && y > 0 && y <= target + 4) { glide(0); return true; }
+      var y = window.scrollY, story = topOf(storyEl), screenH = window.innerHeight - headerH();
+      if (down && y < story - 4) { glide(story); return true; }
+      if (!down && y > 0 && y <= story + 4) { glide(0); return true; }
+      for (var i = 0; i + 1 < chain.length; i++) {
+        var a = topOf(chain[i]), b = topOf(chain[i + 1]);
+        if (down && y >= a - 4 && y < b - 4 && y + screenH >= b - 4) { glide(b); return true; }
+        var back = Math.max(a, b - screenH); // where A's end fills the screen
+        if (!down && y > back + 4 && y <= b + 4) { glide(back); return true; }
+      }
       return false;
     };
     window.addEventListener("wheel", function (e) {
       if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-      if (gliding) { if (window.scrollY < storyTop() + 4) e.preventDefault(); return; }
+      // swallow the wheel while gliding, and the trackpad's inertia right after it
+      if (gliding()) { e.preventDefault(); glideUntil = Math.max(glideUntil, Date.now() + 180); return; }
       if (e.deltaY !== 0 && snap(e.deltaY > 0)) e.preventDefault();
     }, { passive: false });
     window.addEventListener("keydown", function (e) {
@@ -249,8 +264,47 @@
       if (e.altKey || e.ctrlKey || e.metaKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|VIDEO)$/.test(t.tagName)))) return;
       var down = e.key === "PageDown" || e.key === "ArrowDown" || (e.key === " " && !e.shiftKey);
       var up = e.key === "PageUp" || e.key === "ArrowUp" || (e.key === " " && e.shiftKey);
-      if ((down || up) && (gliding || snap(down))) e.preventDefault();
+      if ((down || up) && (gliding() || snap(down))) e.preventDefault();
     });
+  }
+
+  // ---------- Full-screen demo video (home page) ----------
+  // Plays muted and looped while at least 40% of it is on screen, pauses when it leaves.
+  // With reduced motion it waits for the Play button. Pause is remembered for the page view.
+  var demoVideo = document.querySelector(".demo-video");
+  var demoToggle = document.querySelector(".demo-toggle");
+  if (demoVideo && demoToggle && "IntersectionObserver" in window) {
+    var userPaused = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var inView = false;
+    var label = demoToggle.querySelector("span");
+    var syncToggle = function () {
+      var paused = demoVideo.paused;
+      demoToggle.classList.toggle("is-paused", paused);
+      label.textContent = paused ? "Play" : "Pause";
+    };
+    var tryPlay = function () {
+      var p = demoVideo.play();
+      if (p && p.catch) p.catch(function () { syncToggle(); });
+    };
+    demoToggle.hidden = false;
+    syncToggle();
+    demoVideo.addEventListener("play", syncToggle);
+    demoVideo.addEventListener("pause", syncToggle);
+    demoToggle.addEventListener("click", function () {
+      if (demoVideo.paused) { userPaused = false; tryPlay(); }
+      else { userPaused = true; demoVideo.pause(); }
+    });
+    new IntersectionObserver(function (entries) {
+      inView = entries[0].isIntersecting;
+      if (inView && !userPaused) tryPlay();
+      else if (!inView && !demoVideo.paused) demoVideo.pause();
+    }, { threshold: 0.4 }).observe(demoVideo);
+    // the lightbox plays the same file with sound controls; stop the background copy meanwhile
+    var watch = document.querySelector(".demo-watch");
+    if (watch) watch.addEventListener("click", function () { if (!demoVideo.paused) demoVideo.pause(); });
+    document.addEventListener("close", function (e) {
+      if (e.target.classList && e.target.classList.contains("lightbox-video") && inView && !userPaused) tryPlay();
+    }, true);
   }
 
   // ---------- Reveal on scroll ----------

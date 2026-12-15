@@ -2,7 +2,6 @@
 import Base from '../layouts/Base.astro';
 import { site } from '../site.config';
 import Shot from '../components/Shot.astro';
-import TypeIcon from '../components/TypeIcon.astro';
 import StartMenuScene from '../components/StartMenuScene.astro';
 
 // Scroll story under the hero. Every step must stay true to the real app (see
@@ -42,15 +41,6 @@ const steps = [
     body: 'The entries are plain <code>.lnk</code> files, so nothing has to keep running: no service, no tray icon, no autostart. Your library is one JSON file you can sync between PCs.',
     shot: 'scene', w: 0, h: 0, alt: '',
   },
-] as const;
-
-const types = [
-  { type: 'url', title: 'URL', body: 'Any absolute URI: <code>https:</code>, <code>mailto:</code>, <code>vscode:</code> and so on. Opens in your default browser or a browser you choose, with optional arguments such as <code>--new-window</code>.' },
-  { type: 'app', title: 'Application', body: 'Starts a program with fixed arguments and a working folder. Window normal or minimized; optionally run as administrator.' },
-  { type: 'file', title: 'File', body: 'Opens a file with the app Windows associates with it, for example a spreadsheet you update every week.' },
-  { type: 'folder', title: 'Folder', body: 'Opens a folder in Explorer. Paths may use <code>%USERPROFILE%</code> and other environment variables.' },
-  { type: 'cmd', title: 'CMD script', body: 'A batch script you type into the editor, saved verbatim as a <code>.cmd</code> file, with working folder, environment variables and “keep window open”.' },
-  { type: 'ps', title: 'PowerShell script', body: 'Saved as a <code>.ps1</code> file. Runs with PowerShell 7 if installed, otherwise Windows PowerShell. Your execution policy is not changed.' },
 ] as const;
 
 // Hero examples: what you type after Win, and what happens. They fly in one after another
@@ -159,45 +149,35 @@ const examples = [
           </ol>
         </div>
       </div>
-
-      <div class="story-demo">
-        <a class="video-tile" href="assets/demo.mp4" data-video-lightbox
-           aria-label="Play demo video: a URL, an application and a script shortcut are created, then the script is launched from the Start Menu">
-          <img src="assets/demo-poster.jpg" width="1920" height="1080" loading="lazy" alt="">
-          <span class="video-tile-play" aria-hidden="true">
-            <svg focusable="false" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
-          </span>
-        </a>
-        <div class="story-demo-text">
-          <h3>Rather watch it?</h3>
-          <p>Three shortcuts created and one launched from the Start Menu, start to finish.</p>
-          <p class="muted small">Demo video · 68 seconds</p>
-        </div>
-      </div>
     </div>
   </section>
 
-  <!-- ===== Shortcut types ===== -->
-  <section class="section section-alt" aria-labelledby="types-title">
-    <div class="container">
-      <div class="section-head">
-        <p class="eyebrow">Six shortcut types</p>
-        <h2 id="types-title">For anything you open more than twice a day</h2>
+  <!-- ===== Demo video: full screen, plays muted while in view (site.js) =====
+       Without JS it shows the poster; the link opens the mp4. -->
+  <section id="demo" class="demo-full" aria-labelledby="demo-title">
+    <img class="demo-backdrop" src="assets/demo-poster.jpg" alt="" width="1920" height="1080" loading="lazy" decoding="async">
+    <video class="demo-video" muted loop playsinline preload="none" poster="assets/demo-poster.jpg"
+           aria-label="Demo: a URL, an application and a script shortcut are created, then the script is launched from the Start Menu">
+      <source src="assets/demo.mp4" type="video/mp4">
+    </video>
+    <div class="demo-bar">
+      <div class="demo-caption">
+        <h2 id="demo-title">See it in action</h2>
+        <p>Three shortcuts created, one launched from the Start Menu. 30 seconds.</p>
       </div>
-      <div class="grid grid-3">
-        {types.map((t, i) => (
-          <div class={`card type-card t-${t.type} reveal`} style={`--i:${i % 3}`}>
-            <span class="type-badge"><TypeIcon type={t.type} /></span>
-            <h3>{t.title}</h3>
-            <p set:html={t.body} />
-          </div>
-        ))}
+      <div class="demo-actions">
+        <button class="demo-toggle" type="button" hidden>
+          <svg class="i-pause" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+          <svg class="i-play" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
+          <span>Pause</span>
+        </button>
+        <a class="demo-watch" href="assets/demo.mp4" data-video-lightbox>Watch from the start</a>
       </div>
     </div>
   </section>
 
   <!-- ===== Features ===== -->
-  <section id="features" class="section" aria-labelledby="features-title">
+  <section id="features" class="section section-full" aria-labelledby="features-title">
     <div class="container">
       <div class="section-head">
         <p class="eyebrow">Small on purpose</p>
@@ -239,6 +219,8 @@ const examples = [
     </div>
   </section>
 
+  <!-- ===== Closing screen: statement + pricing, one full screen on wide displays ===== -->
+  <div id="closing" class="closing-full">
   <!-- ===== Why not a separate launcher ===== -->
   <section class="section section-statement" aria-labelledby="compare-title">
     <div class="container">
@@ -273,23 +255,6 @@ const examples = [
     </div>
   </section>
 
-  <!-- ===== Final call to action ===== -->
-  <section class="cta" aria-labelledby="cta-title">
-    <div class="container">
-      <div class="cta-panel reveal">
-        <img class="cta-logo" src="assets/logo.png" alt="" width="64" height="64" loading="lazy">
-        <h2 id="cta-title">Your next shortcut is one name away.</h2>
-        <p class="cta-keys" aria-hidden="true"><kbd>Win</kbd><span class="rot-plus">+</span><span class="rot-typed">taskboard</span><kbd>Enter</kbd></p>
-        <div class="btn-row">
-          <a class="btn btn-primary" href="download.html">
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-            Download for Windows
-          </a>
-          <a class="btn" href="docs.html">Read the docs</a>
-        </div>
-        <p class="cta-meta">Windows 10 and 11 · x64 · per-user install, no admin rights · free for personal use</p>
-      </div>
-    </div>
-  </section>
+  </div>
 
 </Base>
