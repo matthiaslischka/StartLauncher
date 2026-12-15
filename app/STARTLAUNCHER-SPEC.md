@@ -49,7 +49,7 @@ STARTLAUNCHER is a small Windows desktop app (WPF, .NET 10) for defining named s
 - Cloud sync built into the app (the user's own sync tool handles it), user accounts, telemetry, AI features, a custom launcher UI, a marketplace, enterprise policy.
 
 ### Deferred to 1.1
-Templates (FR-08), the Bash shell (Git Bash / WSL), an in-app update check. Until 1.1, winget and GitHub Releases handle updates.
+Templates (FR-08), the Bash shell (Git Bash / WSL). The update check shipped in 2.1 (§10.6).
 
 ### Deferred to P2
 Workflows (several actions per entry), secrets via Windows Credential Manager, volume licensing.
@@ -451,16 +451,29 @@ Single instance: a named mutex. A second launch activates the first window and e
 - Theme: System / Light / Dark.
 - **Regenerate now** button, with the result shown.
 - License (§12): status, "Load license file…", "Buy commercial license" link.
-- About: version, links to the website/docs and release notes.
+- About: version, "Check for updates at startup" (§10.6, on by default), links to the website/docs and release notes.
 
 ### 10.5 Accessibility (NFR-11)
 Full keyboard navigation, a logical tab order, access keys on buttons, automation names on controls, and correct behavior at 100–200 % display scaling.
+
+### 10.6 Update check
+- At startup, unless turned off in the settings, the app makes **one** HTTPS request to the GitHub
+  "latest release" API (`api.github.com/repos/matthiaslischka/StartLauncher/releases/latest`). It sends
+  only a `User-Agent` with the app version; nothing about the user or the library.
+- If that release is newer, the main window shows a banner "STARTLAUNCHER x.y.z is available" with
+  **Download** (opens the release page in the browser) and a dismiss button. Nothing is downloaded or
+  installed by the app itself.
+- Drafts and pre-releases are ignored. Offline, rate limits or any error show nothing; the check never
+  delays or blocks the app.
 
 ## 11. Installation, upgrade, uninstall (Inno Setup)
 
 - Per-user install, `PrivilegesRequired=lowest`, into `%LOCALAPPDATA%\Programs\STARTLAUNCHER\`. No admin needed.
 - Creates `...\Start Menu\Programs\STARTLAUNCHER.lnk` for the app itself (outside the owned folder).
 - Creates the local data folder if it doesn't exist. Never overwrites `settings.json`, the library or backups.
+- **"How will you use STARTLAUNCHER?" page** (§12, honor system): the user must pick personal or commercial use.
+  Commercial shows a link to the license page on the website; setup continues either way. The answer is kept
+  (Inno "previous data"), so upgrades skip the page. Silent installs (winget) never show it.
 - **After install and upgrade:** run `STARTLAUNCHER.exe --regenerate` so artifacts match the new generator version. An unreachable library means it does nothing (§8.4).
 - **Uninstall:**
   - **Always** delete the owned folders: `Programs\STARTLAUNCHER\`, `scripts\`, `icons\`. **No STARTLAUNCHER shortcut survives an uninstall.**
@@ -524,7 +537,7 @@ Full keyboard navigation, a logical tab order, access keys on buttons, automatio
 | NFR-03 | Background activity | None: no service, tray process, scheduled task or Run key |
 | NFR-04 | Resources | Minimal while idle (the watcher only while the GUI is open) |
 | NFR-05 | Offline | Everything works offline |
-| NFR-06 | Privacy | No telemetry, no network calls except opening user-chosen URLs and the Buy link |
+| NFR-06 | Privacy | No telemetry. Network: opening user-chosen URLs and the Buy link, plus the optional startup update check (§10.6) |
 | NFR-07 | Data integrity | Failed writes never corrupt the library. A missing or invalid library never causes deletion of artifacts. |
 | NFR-08 | Compatibility | Unicode and spaces in names, paths, script content and env values |
 | NFR-09 | Security | No automatic elevation. Elevation only through the per-shortcut opt-in UAC flag. |

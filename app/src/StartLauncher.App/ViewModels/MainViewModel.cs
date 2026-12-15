@@ -9,6 +9,7 @@ using StartLauncher.Core.Model;
 using StartLauncher.Core.Serialization;
 using StartLauncher.Core.Settings;
 using StartLauncher.Core.Templates;
+using StartLauncher.Core.Updates;
 using StartLauncher.Core.Validation;
 using StartLauncher.Windows.Launching;
 using StartLauncher.Windows.Regenerator;
@@ -404,6 +405,45 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void DismissExternalError() => ExternalError = null;
+
+    // ------------------------------------------------------------------ update check (§10.6)
+
+    /// <summary>A newer release found by the startup check; null = none, not checked, or dismissed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdate), nameof(UpdateText))]
+    private AvailableUpdate? _availableUpdate;
+
+    public bool HasUpdate => AvailableUpdate is not null;
+    public string UpdateText => AvailableUpdate is { } u
+        ? $"STARTLAUNCHER {u.Version} is available. You have {Infrastructure.AppEnvironment.Version}."
+        : "";
+
+    /// <summary>
+    /// Runs the startup check unless it is turned off in the settings. Never throws and never blocks:
+    /// offline or any error simply shows nothing.
+    /// </summary>
+    public async Task CheckForUpdatesAsync(UpdateChecker checker, string currentVersion)
+    {
+        try
+        {
+            if (!_settings.Load().CheckForUpdates) return;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            AvailableUpdate = await checker.CheckAsync(currentVersion, timeout.Token);
+        }
+        catch (Exception)
+        {
+            // The check is a convenience; it must never disturb the app.
+        }
+    }
+
+    [RelayCommand]
+    private void OpenUpdate()
+    {
+        if (AvailableUpdate is { } u) _ui.OpenWithShell(u.Url);
+    }
+
+    [RelayCommand]
+    private void DismissUpdate() => AvailableUpdate = null;
 
     // ------------------------------------------------------------------ saving
 

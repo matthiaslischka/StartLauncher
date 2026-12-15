@@ -35,6 +35,8 @@
 ; AppPublisher must match "Publisher" in packaging/winget/*.installer.yaml (AppsAndFeaturesEntries).
 #define AppPublisher  "Matthias Lischka"
 #define AppURL        "https://github.com/matthiaslischka/startlauncher"
+; Shown on the "How will you use it?" page when the user picks commercial use (§12).
+#define LicenseURL    "https://matthiaslischka.github.io/StartLauncher/license.html"
 
 ; Single-instance mutex. The App MUST create a named mutex with exactly this name
 ; (spec §10: "Single instance: a named mutex"). Inno uses it to detect a running
@@ -124,6 +126,112 @@ Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: nowait
 Type: filesandordirs; Name: "{app}"
 
 [Code]
+// ---------------------------------------------------------------------------------------------
+// "How will you use STARTLAUNCHER?" (§12, honor system). The user must pick personal or commercial
+// use before installing; commercial shows where to get a license, but setup continues either way.
+// The answer is remembered (Inno "previous data" in the uninstall key), so upgrades skip the page.
+// Silent installs (winget, /VERYSILENT) never show wizard pages and keep the previous answer.
+// ---------------------------------------------------------------------------------------------
+var
+  UsagePage: TWizardPage;
+  PrivateRadio, CommercialRadio: TNewRadioButton;
+  CommercialNote, LicenseLink: TNewStaticText;
+
+procedure UsageChanged(Sender: TObject);
+begin
+  CommercialNote.Visible := CommercialRadio.Checked;
+  LicenseLink.Visible := CommercialRadio.Checked;
+end;
+
+procedure LicenseLinkClick(Sender: TObject);
+var
+  ErrorCode: Integer;
+begin
+  ShellExecAsOriginalUser('open', '{#LicenseURL}', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+end;
+
+procedure InitializeWizard();
+var
+  Previous: String;
+begin
+  UsagePage := CreateCustomPage(wpWelcome, 'How will you use {#AppName}?',
+    'Personal use is free. Use in connection with paid work needs a commercial license.');
+
+  PrivateRadio := TNewRadioButton.Create(UsagePage);
+  PrivateRadio.Parent := UsagePage.Surface;
+  PrivateRadio.Caption := '&Personal, non-commercial use';
+  PrivateRadio.Top := 0;
+  PrivateRadio.Width := UsagePage.SurfaceWidth;
+  PrivateRadio.Height := ScaleY(22);
+  PrivateRadio.OnClick := @UsageChanged;
+
+  CommercialRadio := TNewRadioButton.Create(UsagePage);
+  CommercialRadio.Parent := UsagePage.Surface;
+  CommercialRadio.Caption := '&Commercial use (in connection with paid work)';
+  CommercialRadio.Top := PrivateRadio.Top + PrivateRadio.Height + ScaleY(6);
+  CommercialRadio.Width := UsagePage.SurfaceWidth;
+  CommercialRadio.Height := ScaleY(22);
+  CommercialRadio.OnClick := @UsageChanged;
+
+  CommercialNote := TNewStaticText.Create(UsagePage);
+  CommercialNote.Parent := UsagePage.Surface;
+  CommercialNote.AutoSize := False;
+  CommercialNote.WordWrap := True;
+  CommercialNote.Top := CommercialRadio.Top + CommercialRadio.Height + ScaleY(16);
+  CommercialNote.Width := UsagePage.SurfaceWidth;
+  CommercialNote.Height := ScaleY(44);
+  CommercialNote.Caption := 'Please buy a commercial license: a one-time payment, no subscription. ' +
+    'Setup continues either way, and every feature works without a license.';
+
+  LicenseLink := TNewStaticText.Create(UsagePage);
+  LicenseLink.Parent := UsagePage.Surface;
+  LicenseLink.Top := CommercialNote.Top + CommercialNote.Height + ScaleY(4);
+  LicenseLink.Caption := 'Get a commercial license: {#LicenseURL}';
+  LicenseLink.Font.Color := clBlue;
+  LicenseLink.Font.Style := [fsUnderline];
+  LicenseLink.Cursor := crHand;
+  LicenseLink.OnClick := @LicenseLinkClick;
+
+  // Nothing is preselected on a first install: the user has to choose.
+  Previous := GetPreviousData('Usage', '');
+  if Previous = 'commercial' then
+    CommercialRadio.Checked := True
+  else if Previous = 'private' then
+    PrivateRadio.Checked := True;
+  UsageChanged(nil);
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  // Upgrades: the user already answered on the first install.
+  Result := (UsagePage <> nil) and (PageID = UsagePage.ID) and (GetPreviousData('Usage', '') <> '');
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (UsagePage <> nil) and (CurPageID = UsagePage.ID)
+     and not PrivateRadio.Checked and not CommercialRadio.Checked then
+  begin
+    MsgBox('Please choose how you will use {#AppName}.', mbInformation, MB_OK);
+    Result := False;
+  end;
+end;
+
+procedure RegisterPreviousData(PreviousDataKey: Integer);
+var
+  Usage: String;
+begin
+  if CommercialRadio.Checked then
+    Usage := 'commercial'
+  else if PrivateRadio.Checked then
+    Usage := 'private'
+  else
+    Usage := GetPreviousData('Usage', ''); // silent install: keep what was answered before
+  if Usage <> '' then
+    SetPreviousData(PreviousDataKey, 'Usage', Usage);
+end;
+
 // §11 / D27 uninstall behaviour:
 //  1. ALWAYS delete the three owned folders (§5.2), whatever they contain:
 //       {userprograms}\STARTLAUNCHER\        (generated .lnk files)

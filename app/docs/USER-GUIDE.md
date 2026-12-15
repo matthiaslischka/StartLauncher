@@ -160,7 +160,7 @@ If another PC runs a newer STARTLAUNCHER and saved the library with a newer form
 version opens it **read-only** and shows "This library was created by a newer STARTLAUNCHER.
 Update to edit." It still creates Start Menu entries for every shortcut it understands, never
 writes the file, and lists the rest as "unsupported type". Update STARTLAUNCHER on this PC to
-edit again. Get updates from the GitHub Releases page or with `winget upgrade STARTLAUNCHER`.
+edit again. STARTLAUNCHER shows a banner when a new version is out; you can also get updates from the GitHub Releases page or with `winget upgrade --id MatthiasLischka.StartLauncher -e`.
 
 ## Import and export
 
@@ -197,11 +197,16 @@ kept, and the Start Menu entries are regenerated.
   license per seat.
 - There is no activation, no online check, no feature limit and no reminders. Every feature
   works for everyone; we trust you to buy a license if you use STARTLAUNCHER for work.
+- The installer asks once whether you use STARTLAUNCHER personally or commercially. Choosing
+  commercial shows where to get a license; setup continues either way.
 - After buying, you receive a license file. Load it under **Settings → License → Load
   license file…**. The settings page then shows "Commercial license — licensed to …".
 
-STARTLAUNCHER sends no telemetry and makes no network calls of its own. It only opens URLs
-you chose and the Buy link.
+STARTLAUNCHER sends no telemetry. Its only network call of its own is the update check: at
+startup it asks GitHub once for the latest release and, if there is a newer version, shows a
+banner with a **Download** link. It sends nothing but its version number. Turn it off under
+**Settings → About → Check for updates at startup**. Apart from that it only opens URLs you
+chose and the Buy link.
 
 ## Troubleshooting
 

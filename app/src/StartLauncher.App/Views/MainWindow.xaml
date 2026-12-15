@@ -194,6 +194,25 @@
                     <TextBlock Text="{Binding ExternalError}" TextWrapping="Wrap" VerticalAlignment="Center" />
                 </DockPanel>
             </Border>
+            <!-- Update available (§10.6) -->
+            <Border Style="{StaticResource Banner}" Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+                    Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="Update available" AutomationProperties.LiveSetting="Polite">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Command="{Binding DismissUpdateCommand}" Margin="8,0,0,0"
+                            Padding="8,4" Style="{StaticResource SubtleButton}" ToolTip="Dismiss"
+                            AutomationProperties.Name="Dismiss update notice">
+                        <TextBlock Text="&#xE711;" Style="{StaticResource GlyphText}" FontSize="10" />
+                    </Button>
+                    <Button DockPanel.Dock="Right" Command="{Binding OpenUpdateCommand}" Margin="8,0,0,0" Padding="12,4,12,5"
+                            AutomationProperties.Name="Download the update (opens your browser)">
+                        <AccessText Text="Down_load" />
+                    </Button>
+                    <TextBlock Text="&#xE896;" Style="{StaticResource GlyphText}" Margin="0,0,10,0"
+                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock Text="{Binding UpdateText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
         </StackPanel>
 
         <!-- Content -->

@@ -15,6 +15,8 @@ public sealed record LocalSettings
     /// <summary>Absolute path to the library file; null = default location.</summary>
     public string? LibraryPath { get; init; }
     public Theme Theme { get; init; } = Theme.System;
+    /// <summary>Check GitHub for a newer release at startup (§10.6). Missing in older files = on.</summary>
+    public bool CheckForUpdates { get; init; } = true;
 }
 
 /// <summary>Loads and atomically saves <c>settings.json</c> in the local data folder.</summary>

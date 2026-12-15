@@ -20,6 +20,9 @@ public partial class App : Application
 {
     private MainViewModel? _main;
 
+    /// <summary>Only used for the startup update check (§10.6).</summary>
+    private static readonly System.Net.Http.HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+
     /// <summary>Set by <see cref="Program"/> before <see cref="Application.Run()"/>.</summary>
     public SingleInstance? Instance { get; init; }
 
@@ -48,6 +51,7 @@ public partial class App : Application
 
         Instance?.ListenForActivation(() => Dispatcher.BeginInvoke(ActivateMainWindow));
         _ = _main.InitializeAsync();
+        _ = _main.CheckForUpdatesAsync(new Core.Updates.UpdateChecker(Http), AppEnvironment.Version);
     }
 
     /// <summary>A second launch (§10): bring the existing window to the front.</summary>

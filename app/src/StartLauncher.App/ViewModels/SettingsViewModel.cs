@@ -26,7 +26,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         _ui = main.Ui;
         _main.PropertyChanged += OnMainPropertyChanged;
         _loading = true;
-        SelectedTheme = main.Settings.Load().Theme;
+        var loaded = main.Settings.Load();
+        SelectedTheme = loaded.Theme;
+        CheckForUpdates = loaded.CheckForUpdates;
         _loading = false;
         LicenseText = _licenses.GetInstalledStatus(main.Paths).DisplayText;
     }
@@ -51,6 +53,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     };
 
     [ObservableProperty] private Theme _selectedTheme;
+    [ObservableProperty] private bool _checkForUpdates;
     [ObservableProperty] private string _licenseText = "";
     [ObservableProperty] private string? _licenseError;
     [ObservableProperty] private string? _regenerateResult;
@@ -72,6 +75,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _ui.ShowMessage("Theme", $"The theme could not be saved: {ex.Message}", MessageKind.Warning);
+        }
+    }
+
+    partial void OnCheckForUpdatesChanged(bool value)
+    {
+        if (_loading) return;
+        try
+        {
+            var settings = _main.Settings;
+            settings.Save(settings.Load() with { CheckForUpdates = value });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _ui.ShowMessage("Updates", $"The setting could not be saved: {ex.Message}", MessageKind.Warning);
         }
     }
 

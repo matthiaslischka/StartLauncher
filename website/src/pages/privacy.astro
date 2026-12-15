@@ -5,9 +5,9 @@ import { site } from '../site.config';
 <Base
   page="privacy.html"
   title="Privacy – Start Launcher"
-  description="Start Launcher has no telemetry and makes no network calls of its own. This website uses no cookies, analytics or third-party resources."
+  description="Start Launcher has no telemetry; its only network call is an optional update check. This website uses no cookies, analytics or third-party resources."
   ogTitle="Start Launcher privacy"
-  ogDescription="No telemetry, no network calls of its own, no tracking on this website."
+  ogDescription="No telemetry, only an optional update check, no tracking on this website."
 >
   <div class="container">
     <div class="page-head">
@@ -20,7 +20,8 @@ import { site } from '../site.config';
         <h2 id="app-h">The app</h2>
         <ul>
           <li>No telemetry, no analytics, no crash reporting, no accounts.</li>
-          <li>No network calls of its own. The app opens only the URLs you put into your shortcuts, plus the Buy link when you click it. Both open in your browser.</li>
+          <li>One network call of its own: at startup the app asks GitHub for the latest release, to tell you when an update is out. It sends only its version number. GitHub sees your IP address, as with any web request. Turn it off under <strong>Settings → About → Check for updates at startup</strong>.</li>
+          <li>Otherwise the app opens only the URLs you put into your shortcuts, plus the Buy link when you click it. Both open in your browser.</li>
           <li>The license file is checked offline. There is no activation server.</li>
           <li>Your data stays in files on your PC: <code>%LOCALAPPDATA%\STARTLAUNCHER\</code> and, if you move it, the library at the location you choose. If you put the library into Dropbox or OneDrive, that provider’s privacy terms apply to the file.</li>
           <li>Execution is not logged. Start Launcher keeps no record of what you launch.</li>

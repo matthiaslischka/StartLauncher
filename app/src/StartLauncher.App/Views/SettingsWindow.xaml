@@ -97,6 +97,10 @@
                 <TextBlock Text="About" Style="{StaticResource SectionHeader}" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
+                        <CheckBox IsChecked="{Binding CheckForUpdates}" Margin="0,0,0,8"
+                                  AutomationProperties.Name="Check for updates at startup">
+                            <AccessText Text="Chec_k for updates at startup" />
+                        </CheckBox>
                         <TextBlock>
                             <Run Text="STARTLAUNCHER" FontWeight="SemiBold" /><Run Text=" version " /><Run Text="{Binding Version, Mode=OneWay}" />
                         </TextBlock>
