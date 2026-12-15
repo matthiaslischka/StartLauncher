@@ -23,7 +23,7 @@ src/pages/privacy.astro app and website privacy
 src/pages/legal.astro   legal notice (Impressum, § 5 ECG / § 25 MedienG), from matthiaslischka.at
 public/styles.css       shared styles; light/dark tokens on :root
 public/site.js          theme toggle (localStorage, try/catch), mobile menu, scroll story + reveal-on-scroll, screenshot and video lightboxes
-public/assets/          logo.png, favicon.ico, demo.mp4, demo-poster.jpg, screenshots/*-light.png / *-dark.png
+public/assets/          logo.png, favicon.ico, demo.mp4, demo-poster.jpg, og-image.jpg (social preview, source: tools/og/og-image.html), screenshots/*-light.png / *-dark.png
 tools/check_site.py     link, asset and HTML well-formedness checker (runs on dist/)
 ```
 
