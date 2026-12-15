@@ -23,7 +23,7 @@ public class UpdateCheckerTests
     public void IsNewer(string candidate, string current, bool expected)
         => Assert.Equal(expected, UpdateChecker.IsNewer(candidate, current));
 
-    private const string Release = """{ "tag_name": "v2.1.0", "html_url": "https://github.com/matthiaslischka/StartLauncher/releases/tag/v2.1.0", "draft": false, "prerelease": false }""";
+    private const string Release = """{ "tag_name": "v2.1.0", "html_url": "https://github.com/matthiaslischka/startlauncher/releases/tag/v2.1.0", "draft": false, "prerelease": false }""";
 
     [Fact]
     public void FromJson_returns_newer_release()
@@ -31,7 +31,7 @@ public class UpdateCheckerTests
         var u = UpdateChecker.FromJson(Release, "2.0.0");
         Assert.NotNull(u);
         Assert.Equal("2.1.0", u!.Version);
-        Assert.Equal("https://github.com/matthiaslischka/StartLauncher/releases/tag/v2.1.0", u.Url);
+        Assert.Equal("https://github.com/matthiaslischka/startlauncher/releases/tag/v2.1.0", u.Url);
     }
 
     [Theory]

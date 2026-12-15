@@ -13,7 +13,7 @@ public sealed record AvailableUpdate(string Version, string Url);
 /// </summary>
 public sealed class UpdateChecker
 {
-    public const string LatestReleaseApi = "https://api.github.com/repos/matthiaslischka/StartLauncher/releases/latest";
+    public const string LatestReleaseApi = "https://api.github.com/repos/matthiaslischka/startlauncher/releases/latest";
 
     private readonly HttpClient _http;
 

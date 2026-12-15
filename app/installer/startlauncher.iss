@@ -36,7 +36,7 @@
 #define AppPublisher  "Matthias Lischka"
 #define AppURL        "https://github.com/matthiaslischka/startlauncher"
 ; Shown on the "How will you use it?" page when the user picks commercial use (§12).
-#define LicenseURL    "https://matthiaslischka.github.io/StartLauncher/license.html"
+#define LicenseURL    "https://matthiaslischka.github.io/startlauncher/license.html"
 
 ; Single-instance mutex. The App MUST create a named mutex with exactly this name
 ; (spec §10: "Single instance: a named mutex"). Inno uses it to detect a running

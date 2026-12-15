@@ -68,8 +68,8 @@ public static class AppEnvironment
 /// </summary>
 public static class AppLinks
 {
-    public const string BuyCommercialLicense = "https://matthiaslischka.github.io/StartLauncher/license.html";
-    public const string Website = "https://matthiaslischka.github.io/StartLauncher/";
+    public const string BuyCommercialLicense = "https://matthiaslischka.github.io/startlauncher/license.html";
+    public const string Website = "https://matthiaslischka.github.io/startlauncher/";
     public const string Documentation = "https://github.com/matthiaslischka/startlauncher/blob/main/app/docs/USER-GUIDE.md";
     public const string ReleaseNotes = "https://github.com/matthiaslischka/startlauncher/releases";
 }

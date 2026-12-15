@@ -458,7 +458,7 @@ Full keyboard navigation, a logical tab order, access keys on buttons, automatio
 
 ### 10.6 Update check
 - At startup, unless turned off in the settings, the app makes **one** HTTPS request to the GitHub
-  "latest release" API (`api.github.com/repos/matthiaslischka/StartLauncher/releases/latest`). It sends
+  "latest release" API (`api.github.com/repos/matthiaslischka/startlauncher/releases/latest`). It sends
   only a `User-Agent` with the app version; nothing about the user or the library.
 - If that release is newer, the main window shows a banner "STARTLAUNCHER x.y.z is available" with
   **Download** (opens the release page in the browser) and a dismiss button. Nothing is downloaded or

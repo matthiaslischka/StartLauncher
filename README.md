@@ -8,7 +8,7 @@
 
 Press <kbd>Win</kbd>, type a name, press <kbd>Enter</kbd>.
 
-[Website](https://matthiaslischka.github.io/StartLauncher/) ·
+[Website](https://matthiaslischka.github.io/startlauncher/) ·
 [Download](https://github.com/matthiaslischka/startlauncher/releases/latest) ·
 [User guide](app/docs/USER-GUIDE.md)
 
