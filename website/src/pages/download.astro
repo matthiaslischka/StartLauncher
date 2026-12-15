@@ -29,12 +29,18 @@ import { site } from '../site.config';
           Latest release on GitHub
         </a>
       </div>
-      <div class="card">
-        <h2>winget</h2>
-        <p>Install and update from a terminal:</p>
+      <div class="card coming-soon">
+        <div class="coming-soon-content" aria-hidden="true" inert>
+          <h2>winget</h2>
+          <p>Install and update from a terminal:</p>
 <pre><code>winget install --id {site.wingetId} -e
 winget upgrade --id {site.wingetId} -e</code></pre>
-        <p class="muted small">winget verifies the installer hash from the manifest before it runs it.</p>
+          <p class="muted small">winget verifies the installer hash from the manifest before it runs it.</p>
+        </div>
+        <div class="coming-soon-overlay">
+          <span class="badge" aria-hidden="true">Coming soon</span>
+          <p>winget package: coming soon</p>
+        </div>
       </div>
     </div>
 

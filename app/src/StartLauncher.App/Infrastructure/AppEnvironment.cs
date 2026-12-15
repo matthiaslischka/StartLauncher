@@ -70,6 +70,6 @@ public static class AppLinks
 {
     public const string BuyCommercialLicense = "https://matthiaslischka.github.io/startlauncher/license.html";
     public const string Website = "https://matthiaslischka.github.io/startlauncher/";
-    public const string Documentation = "https://github.com/matthiaslischka/startlauncher/blob/main/app/docs/USER-GUIDE.md";
+    public const string Documentation = "https://matthiaslischka.github.io/startlauncher/docs.html";
     public const string ReleaseNotes = "https://github.com/matthiaslischka/startlauncher/releases";
 }

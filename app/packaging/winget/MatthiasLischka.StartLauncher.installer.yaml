@@ -1,12 +1,12 @@
 # winget INSTALLER manifest template (schema 1.6.0). See STARTLAUNCHER.yaml for how to fill in.
 # InstallerUrl:    the setup exe asset of the GitHub Release.
-# InstallerSha256: the hash for that file from the release's SHA256SUMS.txt (64 hex chars).
+# InstallerSha256: 2678DC99936E0A575A4BDA32098DD0749CF30E82F9763BFC05A519E2E44B50AF
 # ProductCode:     Inno Setup's uninstall key = AppId from installer/startlauncher.iss + "_is1".
 #                  Never change it; it ties upgrades and `winget uninstall` to the install.
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 
 PackageIdentifier: MatthiasLischka.StartLauncher
-PackageVersion: 2.0.0
+PackageVersion: 2.1.0
 MinimumOSVersion: 10.0.0.0
 InstallerType: inno
 Scope: user
@@ -24,7 +24,7 @@ AppsAndFeaturesEntries:
     InstallerType: inno
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/matthiaslischka/startlauncher/releases/download/v2.0.0/STARTLAUNCHER-2.0.0-setup.exe
-    InstallerSha256: 9CEB8807304BE0BD45519BF99B0A9CF788D1DEDD8B246A0772BABE34E616B077
+    InstallerUrl: https://github.com/matthiaslischka/startlauncher/releases/download/v2.1.0/STARTLAUNCHER-2.1.0-setup.exe
+    InstallerSha256: 2678DC99936E0A575A4BDA32098DD0749CF30E82F9763BFC05A519E2E44B50AF
 ManifestType: installer
 ManifestVersion: 1.6.0

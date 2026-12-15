@@ -743,6 +743,14 @@ summary:hover { background: var(--bg-sunken); }
 .dl-hero { display: grid; gap: 20px; }
 @media (min-width: 860px) { .dl-hero { grid-template-columns: 1fr 1fr; } }
 .dl-hero .card h2 { font-size: 1.35rem; }
+.coming-soon { position: relative; overflow: hidden; }
+.coming-soon-content { filter: blur(3px); opacity: 0.45; user-select: none; pointer-events: none; }
+.coming-soon-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px; text-align: center;
+}
+.coming-soon-overlay .badge { font-size: 0.95rem; padding: 6px 16px; }
+.coming-soon-overlay p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
 .req-list { list-style: none; padding: 0; }
 .req-list li { padding-left: 1.6em; position: relative; }
 .req-list li::before {
