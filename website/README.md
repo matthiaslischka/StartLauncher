@@ -63,7 +63,7 @@ npm run preview   # serves dist/
 ## Deploy (GitHub Pages)
 
 `.github/workflows/pages.yml` (at the repository root) builds the site, runs `npm run check` and
-deploys `dist/` to https://matthiaslischka.github.io/startlauncher/ on every push to `master` that
+deploys `dist/` to https://matthiaslischka.github.io/StartLauncher/ on every push to `master` that
 touches `website/`. It can also be started by hand (Actions → Pages → Run workflow).
 One-time setup: repository **Settings → Pages → Source: GitHub Actions**.
 
@@ -92,7 +92,7 @@ Items 1, 3, 6, 7 and 14 are single values in `src/site.config.ts`. Find the rest
 | 4 | **EULA** | license.html `#eula` | The final license agreement (definition of commercial use, seats/devices, updates, transfer, organizational deployment). Legal to-do; also review the "License summary" wording against it and remove the "Draft" banner. |
 | 5 | **Rocket icon license** | `assets/logo.png`, `assets/favicon.ico`; comments next to every use | Verify the license; add attribution to license.html `#third-party` if required, or replace the icon. |
 | 6 | **winget identifier** `MatthiasLischka.StartLauncher` | `site.config.ts` → `wingetId` | Set. The `winget install` command works once the first submission is accepted. |
-| 7 | **Site domain** `https://matthiaslischka.github.io/startlauncher` | `site.config.ts` → `domain` | Set to the GitHub Pages URL. For a custom domain, change it and add `public/CNAME`. |
+| 7 | **Site domain** `https://matthiaslischka.github.io/StartLauncher` | `site.config.ts` → `domain` | Set to the GitHub Pages URL. For a custom domain, change it and add `public/CNAME`. |
 | 8 | **Third-party notices** | license.html `#third-party` | Notices for bundled components (.NET runtime in the self-contained build, CommunityToolkit.Mvvm) and artwork. |
 | 9 | **Publisher / copyright holder** | `site.config.ts` → `copyrightHolder` | Done: Matthias Lischka. |
 | 10 | **Imprint / contact** | `src/pages/legal.astro` | Done: English version of the legal notice on matthiaslischka.at. Keep the two in sync when the address or trade details change. |

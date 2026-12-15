@@ -35,7 +35,50 @@ public sealed class WindowsGenerationEnvironment : IGenerationEnvironment
     public string SystemRoot { get; }
     public string UserProfile { get; }
 
-    public string Expand(string value) => string.IsNullOrEmpty(value) ? value ?? "" : Environment.ExpandEnvironmentVariables(value);
+    /// <summary>
+    /// Expands environment variables and turns 8.3 short names (C:\Users\RUNNER~1\...) into long
+    /// names. Windows stores the long form when it writes a .lnk, so a planned short path would never
+    /// match what is read back and the shortcut would be rewritten on every run.
+    /// </summary>
+    public string Expand(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value ?? "";
+        var expanded = Environment.ExpandEnvironmentVariables(value);
+        return expanded.Contains('~') ? LongPath(expanded) : expanded;
+    }
+
+    /// <summary>Long form of <paramref name="path"/>. Converts the longest existing prefix, so a
+    /// path whose last parts don't exist yet is still normalized. Returns the input on failure.</summary>
+    internal static string LongPath(string path)
+    {
+        try
+        {
+            if (!Path.IsPathFullyQualified(path)) return path;
+            var existing = path.TrimEnd('\\', '/');
+            var rest = "";
+            while (existing.Length > 0 && !File.Exists(existing) && !Directory.Exists(existing))
+            {
+                var parent = Path.GetDirectoryName(existing);
+                if (string.IsNullOrEmpty(parent)) return path;
+                rest = Path.Combine(Path.GetFileName(existing), rest);
+                existing = parent;
+            }
+            var buffer = new char[1024];
+            var length = GetLongPathNameW(existing, buffer, (uint)buffer.Length);
+            if (length == 0 || length >= buffer.Length) return path;
+            var result = new string(buffer, 0, (int)length);
+            if (rest.Length > 0) result = Path.Combine(result, rest.TrimEnd('\\'));
+            if (path.EndsWith('\\') && !result.EndsWith('\\')) result += '\\';
+            return result;
+        }
+        catch (Exception)
+        {
+            return path;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathNameW(string shortPath, char[] longPath, uint bufferLength);
 
     public bool PathExists(string expandedPath)
     {

@@ -1,5 +1,5 @@
 # Website: builds the Astro site in website/, runs the link/HTML checker and deploys it to
-# GitHub Pages (https://matthiaslischka.github.io/startlauncher/).
+# GitHub Pages (https://matthiaslischka.github.io/StartLauncher/).
 # One-time setup: repository Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 name: Pages
 

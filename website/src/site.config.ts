@@ -5,9 +5,9 @@ export const site = {
   name: 'Start Launcher',
 
   // Published URL, no trailing slash (Open Graph needs absolute URLs). GitHub Pages, deployed by
-  // .github/workflows/pages.yml. All page links are relative, so the /startlauncher/ subpath
+  // .github/workflows/pages.yml. All page links are relative, so the /StartLauncher/ subpath
   // needs no base setting. With a custom domain, put it here and add public/CNAME.
-  domain: 'https://matthiaslischka.github.io/startlauncher',
+  domain: 'https://matthiaslischka.github.io/StartLauncher',
 
   // Source code, releases and issues. Keep installer/startlauncher.iss and the winget manifests
   // pointing at the same repository.
