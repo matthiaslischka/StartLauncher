@@ -99,6 +99,35 @@ public static class ScriptTemplates
                 """)),
 
         new(
+            Id: "git-fetch-open-gitextensions",
+            Category: "Git",
+            Title: "Fetch and prune all, then open Git Extensions",
+            Description: "Fetches every remote of the repository in the working directory, removes remote-tracking "
+                + "branches that no longer exist, and opens the repository in Git Extensions. "
+                + "If a step fails, the window stays open so you can read why.",
+            Shell: ScriptShell.Cmd,
+            SuggestedName: "gitex my-repo",
+            WorkingDirectory: RepoPlaceholder,
+            WindowStyle: WindowStyle.Minimized,
+            Content: Lines("""
+                git fetch --all --prune --progress || goto :fail
+                start "" gitextensions browse "%CD%" || goto :nogitext
+                exit /b 0
+
+                :fail
+                echo.
+                echo git fetch failed. See the output above.
+                pause
+                exit /b 1
+
+                :nogitext
+                echo.
+                echo Git Extensions could not be started. Is it installed?
+                pause
+                exit /b 1
+                """)),
+
+        new(
             Id: "git-pull-all",
             Category: "Git",
             Title: "Pull every repository in a folder",
