@@ -1,0 +1,84 @@
+# CI: build, test, publish (self-contained single-file win-x64), Inno Setup installer,
+# SHA-256 checksums. Spec §4 (CI row) and §11.
+name: CI
+
+on:
+  push:
+    branches: ['**']      # branches only; version tags (v*) are handled by release.yml
+    paths: ['app/**', '.github/**']   # website-only changes don't rebuild the app
+  pull_request:
+    paths: ['app/**', '.github/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: app   # the app lives in app/, the website in website/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Determine version
+        id: version
+        run: |
+          # Base version from Directory.Build.props; CI builds get a pre-release suffix.
+          [xml]$props = Get-Content Directory.Build.props
+          $base = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+          if (-not $base) { throw 'Version not found in Directory.Build.props' }
+          $version = "$base-ci.${{ github.run_number }}"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Version: $version"
+
+      - name: Restore
+        run: dotnet restore StartLauncher.sln
+
+      - name: Build
+        run: dotnet build StartLauncher.sln -c Release --no-restore -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Test (Core)
+        run: dotnet test tests/StartLauncher.Core.Tests/StartLauncher.Core.Tests.csproj -c Release --no-build
+
+      - name: Test (Windows)
+        run: dotnet test tests/StartLauncher.Windows.Tests/StartLauncher.Windows.Tests.csproj -c Release --no-build
+
+      - name: Test (App)
+        run: dotnet test tests/StartLauncher.App.Tests/StartLauncher.App.Tests.csproj -c Release --no-build
+
+      - name: Publish
+        run: >
+          dotnet publish src/StartLauncher.App -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:Version=${{ steps.version.outputs.version }}
+          -o artifacts/publish
+
+      - name: Build installer
+        run: ../.github/scripts/build-installer.ps1 -Version '${{ steps.version.outputs.version }}'
+
+      - name: SHA-256 checksums
+        run: ../.github/scripts/write-checksums.ps1 -Directory artifacts/installer
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: STARTLAUNCHER-${{ steps.version.outputs.version }}
+          path: |
+            app/artifacts/installer/*.exe
+            app/artifacts/installer/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+---
+<Base
+  page="privacy.html"
+  title="Privacy – Start Launcher"
+  description="Start Launcher has no telemetry and makes no network calls of its own. This website uses no cookies, analytics or third-party resources."
+  ogTitle="Start Launcher privacy"
+  ogDescription="No telemetry, no network calls of its own, no tracking on this website."
+>
+  <div class="container">
+    <div class="page-head">
+      <h1>Privacy</h1>
+      <p class="lead">Short version: Start Launcher collects nothing.</p>
+    </div>
+
+    <div class="prose" style="padding-bottom:72px">
+      <section id="app" aria-labelledby="app-h">
+        <h2 id="app-h">The app</h2>
+        <ul>
+          <li>No telemetry, no analytics, no crash reporting, no accounts.</li>
+          <li>No network calls of its own. The app opens only the URLs you put into your shortcuts, plus the Buy link when you click it. Both open in your browser.</li>
+          <li>The license file is checked offline. There is no activation server.</li>
+          <li>Your data stays in files on your PC: <code>%LOCALAPPDATA%\STARTLAUNCHER\</code> and, if you move it, the library at the location you choose. If you put the library into Dropbox or OneDrive, that provider’s privacy terms apply to the file.</li>
+          <li>Execution is not logged. Start Launcher keeps no record of what you launch.</li>
+        </ul>
+      </section>
+
+      <section id="purchase" aria-labelledby="purchase-h">
+        <h2 id="purchase-h">Buying a license</h2>
+        <!-- TODO: name the payment provider (Paddle or Lemon Squeezy) and link its privacy policy once chosen -->
+        <p>Purchases are handled by a payment provider acting as merchant of record. It processes your payment and billing details under its own privacy policy. The license file you receive contains the licensee name, the number of seats, the order id and the issue date.</p>
+      </section>
+
+      <section id="website" aria-labelledby="website-h">
+        <h2 id="website-h">This website</h2>
+        <ul>
+          <li>No cookies, no analytics, no tracking, no web fonts, no external scripts. Every file is served from this site.</li>
+          <li>Your theme choice (light/dark) is stored in your browser’s local storage, only if you use the theme button. It never leaves your browser.</li>
+          <li>Links to GitHub take you to GitHub, where GitHub’s privacy terms apply.</li>
+        </ul>
+        <!-- TODO: add the hosting provider's server-log practice once hosting is decided -->
+      </section>
+
+      <section id="contact" aria-labelledby="contact-h">
+        <h2 id="contact-h">Contact</h2>
+        <p>Responsible for this website and Start Launcher: Matthias Lischka, <a href="legal.html">contact details in the legal notice</a>.</p>
+      </section>
+    </div>
+  </div>
+</Base>

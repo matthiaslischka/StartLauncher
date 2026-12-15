@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+---
+<Base
+  page="license.html"
+  title="License summary – Start Launcher"
+  description="Plain-language summary of Start Launcher licensing: free for personal use, a one-time license for commercial use, honor system without activation."
+  ogTitle="Start Launcher license summary"
+  ogDescription="Free for personal use. One-time, perpetual license for commercial use. No activation."
+>
+  <div class="container">
+    <div class="page-head">
+      <h1>License summary</h1>
+      <p class="lead">How Start Launcher is licensed, in plain language.</p>
+    </div>
+
+    <div class="prose" style="padding-bottom:72px">
+      <div class="draft-banner" role="note">
+        <strong>Draft summary, not the license agreement.</strong>
+        This page is not a legal text. The end-user license agreement (EULA) is still being written. Once it is published, the EULA applies, and this summary may change to match it.
+      </div>
+
+      <section id="summary" aria-labelledby="summary-h">
+        <h2 id="summary-h">Summary</h2>
+        <ul>
+          <li><strong>Personal use is free.</strong> Private, non-commercial use needs no key and no registration.</li>
+          <li><strong>Commercial use needs a license.</strong> The working definition of commercial use is “any use in connection with paid work”.</li>
+          <li><strong>One-time and perpetual.</strong> The commercial license is a single payment (proposed: {site.price} per seat), not a subscription.</li>
+          <li><strong>Honor system.</strong> All features are available to everyone. There is no activation, no online check, no feature limit and no reminder dialog.</li>
+          <li><strong>License file.</strong> Buyers receive a signed license file. <strong>Settings → License → Load license file…</strong> verifies it offline and shows “Commercial license — licensed to …”.</li>
+          <li><strong>Payment.</strong> Purchases go through a merchant of record that issues invoices and handles EU VAT.</li>
+        </ul>
+        <p>Not decided yet, and left to the EULA: what exactly a seat covers (people or devices), updates, transfer of a license, and deployment within organizations.</p>
+        <p><a class="btn btn-primary" href={site.buyUrl}>Buy commercial license</a></p>
+      </section>
+
+      <section id="eula" aria-labelledby="eula-h">
+        <h2 id="eula-h">End-user license agreement</h2>
+        <!-- TODO: insert the final EULA text here (definition of commercial use, seats/devices, updates, transfer, organizational deployment). Legal to-do; do not publish without it. -->
+        <div class="todo" role="note">
+          <p><strong>TODO:</strong> the EULA will be published here before the first release.</p>
+        </div>
+      </section>
+
+      <section id="third-party" aria-labelledby="tp-h">
+        <h2 id="tp-h">Third-party notices</h2>
+        <!-- TODO: list third-party components and their licenses (e.g. the .NET runtime bundled in the self-contained build, CommunityToolkit.Mvvm) and the rocket icon's attribution once its license is verified. -->
+        <div class="todo" role="note">
+          <p><strong>TODO:</strong> notices for third-party components and artwork will be listed here.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>

@@ -1,0 +1,15 @@
+# winget VERSION manifest (schema 1.6.0). Spec §11: "Submit a winget manifest."
+# Only the FIRST release is submitted by hand (see app/README.md, "Releasing"):
+#   - set PackageVersion (all three files) and ReleaseDate to the released version/date,
+#   - set InstallerUrl and InstallerSha256 (from the release's SHA256SUMS.txt),
+#   - copy the three files to manifests/m/MatthiasLischka/StartLauncher/<version>/ in a fork of
+#     microsoft/winget-pkgs, run `winget validate --manifest <folder>` and
+#     `winget install --manifest <folder>`, then open the pull request.
+# Later releases are submitted automatically by .github/workflows/release.yml (wingetcreate).
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.6.0.schema.json
+
+PackageIdentifier: MatthiasLischka.StartLauncher
+PackageVersion: 1.0.0
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.6.0

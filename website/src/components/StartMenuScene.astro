@@ -1,0 +1,37 @@
+---
+// "After you close the app" scene for the last story step: the generated Start Menu folder
+// as plain .lnk files, plus the two facts that make it work without a background process.
+// Mirrors the library in the screenshots: the disabled "restart explorer" has no entry.
+import TypeIcon from './TypeIcon.astro';
+const entries = [
+  { name: 'Budget', type: 'file' },
+  { name: 'Downloads', type: 'folder' },
+  { name: 'Mail', type: 'url' },
+  { name: 'Notepad', type: 'app' },
+  { name: 'pull repo', type: 'cmd' },
+  { name: 'Taskboard', type: 'url' },
+] as const;
+---
+<div class="lnk-scene">
+  <div class="lnk-window">
+    <div class="lnk-titlebar">
+      <TypeIcon type="folder" />
+      <span>STARTLAUNCHER</span>
+      <span class="lnk-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+    <p class="lnk-path"><span>Start Menu</span><span>Programs</span><span>STARTLAUNCHER</span></p>
+    <ul class="lnk-list">
+      {entries.map((e, i) => (
+        <li class={`t-${e.type}`} style={`--i:${i}`}>
+          <span class="lnk-icon"><TypeIcon type={e.type} /></span>
+          <span class="lnk-name">{e.name}</span>
+          <span class="lnk-kind">Shortcut</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+  <ul class="lnk-facts">
+    <li><span class="lnk-zero">0</span> background processes</li>
+    <li><code>startlauncher.json</code> in Dropbox or OneDrive</li>
+  </ul>
+</div>

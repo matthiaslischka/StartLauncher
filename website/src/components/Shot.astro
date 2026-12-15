@@ -1,0 +1,23 @@
+---
+// A screenshot of the app. Themed shots exist as <name>-light.png / <name>-dark.png and follow
+// the page theme (site.js rewrites the dark <source> when the visitor forces a theme).
+interface Props {
+  name: string;
+  width: number;
+  height: number;
+  alt: string;
+  themed?: boolean;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+}
+const { name, width, height, alt, themed = true, class: cls, loading = 'lazy' } = Astro.props;
+const base = `assets/screenshots/${name}`;
+---
+{themed ? (
+  <picture class={cls}>
+    <source data-theme-source media="(prefers-color-scheme: dark)" srcset={`${base}-dark.png`}>
+    <img src={`${base}-light.png`} width={width} height={height} alt={alt} loading={loading} decoding="async">
+  </picture>
+) : (
+  <img class={cls} src={`${base}.png`} width={width} height={height} alt={alt} loading={loading} decoding="async">
+)}

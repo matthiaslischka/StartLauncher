@@ -1,0 +1,415 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+---
+<Base
+  page="docs.html"
+  title="Documentation – Start Launcher"
+  description="How to install Start Launcher, create shortcuts of every type, write CMD and PowerShell script shortcuts, use templates, sync the library between PCs and recover when it is unreachable."
+  ogTitle="Start Launcher documentation"
+  ogDescription="Install, create shortcuts, script shortcuts, templates, syncing between PCs, recovery and troubleshooting."
+>
+  <div class="container">
+    <div class="page-head">
+      <h1>Using Start Launcher</h1>
+      <p class="lead">Everything in version 1.0: installing, creating shortcuts, scripts and templates, syncing between PCs, and what happens when something goes wrong.</p>
+    </div>
+
+    <div class="docs">
+      <nav class="toc" aria-labelledby="toc-title">
+        <h2 id="toc-title">On this page</h2>
+        <ol>
+          <li><a href="#install">Installation</a></li>
+          <li><a href="#first-shortcut">Your first shortcut</a></li>
+          <li><a href="#names">Names</a></li>
+          <li><a href="#types">Shortcut types</a></li>
+          <li><a href="#scripts">Script shortcuts</a></li>
+          <li><a href="#templates">Templates</a></li>
+          <li><a href="#paths">Paths and variables</a></li>
+          <li><a href="#icons">Icons</a></li>
+          <li><a href="#managing">Enable, disable, bulk actions</a></li>
+          <li><a href="#keyboard">Keyboard shortcuts</a></li>
+          <li><a href="#import-export">Import and export</a></li>
+          <li><a href="#sync">Syncing between PCs</a></li>
+          <li><a href="#read-only">Read-only mode</a></li>
+          <li><a href="#recovery">Library unreachable</a></li>
+          <li><a href="#settings">Settings</a></li>
+          <li><a href="#files">Files and owned folders</a></li>
+          <li><a href="#upgrade-uninstall">Upgrade and uninstall</a></li>
+          <li><a href="#troubleshooting">Troubleshooting</a></li>
+        </ol>
+      </nav>
+
+      <div class="prose">
+
+        <section id="install" aria-labelledby="install-h">
+          <h2 id="install-h">Installation</h2>
+          <p>Start Launcher runs on Windows 10 and 11, x64. It installs for your user account only and does not need administrator rights.</p>
+          <ol>
+            <li>Download <code>STARTLAUNCHER-&lt;version&gt;-setup.exe</code> from the <a href="download.html">download page</a>, or run <code>winget install --id {site.wingetId} -e</code>.</li>
+            <li>Run the installer. It installs into <code>%LOCALAPPDATA%\Programs\STARTLAUNCHER\</code> and adds a <strong>STARTLAUNCHER</strong> entry to your Start Menu.</li>
+            <li>Open <strong>STARTLAUNCHER</strong> from the Start Menu. On the first start it creates an empty library at <code>%LOCALAPPDATA%\STARTLAUNCHER\startlauncher.json</code>.</li>
+          </ol>
+          <p>The build is self-contained, so you don’t need to install .NET separately. Updates come from GitHub Releases or winget; version 1.0 has no built-in update check.</p>
+        </section>
+
+        <section id="first-shortcut" aria-labelledby="first-h">
+          <h2 id="first-h">Your first shortcut</h2>
+          <ol>
+            <li>Click <strong>New</strong> (<kbd>Ctrl</kbd>+<kbd>N</kbd>).</li>
+            <li>Enter a name, for example <code>Taskboard</code>. This is what you will type in Start.</li>
+            <li>Choose the type <strong>URL</strong> and enter the address, for example <code>https://example.com/board</code>.</li>
+            <li>Click <strong>Save</strong>. Start Launcher writes the Start Menu entry right away.</li>
+            <li>Press <kbd>Win</kbd>, type <code>taskboard</code>, press <kbd>Enter</kbd>.</li>
+          </ol>
+          <p>To try a saved shortcut without leaving the app, select it and press <strong>Test</strong> (<kbd>F5</kbd>). For scripts, the status bar shows “Finished (exit code 0)” or “Failed (exit code N)”. Test always runs the saved version, so save first.</p>
+          <p>If Start doesn’t find a brand-new entry at once, wait a few seconds: Windows Search has to index it.</p>
+          <figure class="shot">
+            <a class="shot-link" href="assets/screenshots/main-light.png">
+              <picture>
+                <source data-theme-source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/main-dark.png">
+                <img src="assets/screenshots/main-light.png" width="980" height="680" loading="lazy"
+                     alt="Main window with seven shortcuts of different types, each with a type label and an enable switch, and the status message “Start Menu is up to date.”">
+              </picture>
+            </a>
+          </figure>
+        </section>
+
+        <section id="names" aria-labelledby="names-h">
+          <h2 id="names-h">Names</h2>
+          <p>The name is what you type in Start, and it becomes the file name of the Start Menu entry. So it has to be a valid Windows file name:</p>
+          <ul>
+            <li>1 to 64 characters. Unicode is fine.</li>
+            <li>None of <code>\ / : * ? " &lt; &gt; |</code>; must not end with a dot or a space; no device names such as <code>CON</code>, <code>NUL</code>, <code>COM1</code> or <code>LPT1</code>.</li>
+            <li>Unique in your library, ignoring upper/lower case. Disabled shortcuts count too.</li>
+            <li><code>STARTLAUNCHER</code> is reserved for the app itself.</li>
+          </ul>
+          <p>If a name equals or overlaps an app already in your Start Menu, the editor shows an amber warning: “Windows Search may pick another result.” You can still save, but a more distinctive name usually works better.</p>
+          <p>Renaming a shortcut creates a new Start Menu entry, so a pin on that shortcut is lost and you need to pin it again. Pins of shortcuts you didn’t change are kept.</p>
+        </section>
+
+        <section id="types" aria-labelledby="types-h">
+          <h2 id="types-h">Shortcut types</h2>
+          <ul class="types" aria-label="Shortcut types">
+            <li><span class="chip t-url">URL</span></li>
+            <li><span class="chip t-app">Application</span></li>
+            <li><span class="chip t-file">File</span></li>
+            <li><span class="chip t-folder">Folder</span></li>
+            <li><span class="chip t-cmd">CMD script</span></li>
+            <li><span class="chip t-ps">PowerShell script</span></li>
+          </ul>
+          <p>Every shortcut stores all of its own values. There are no global defaults (no default shell, browser or working folder), so a shortcut behaves the same after export, import or sync.</p>
+
+          <h3 id="type-url">URL</h3>
+          <p>Opens a web address or any other absolute URI, such as <code>https:</code>, <code>mailto:</code> or <code>vscode:</code>.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Field</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>URL</td><td>Must be an absolute URI.</td></tr>
+              <tr><td>Browser</td><td><strong>Default browser</strong>, or <strong>Other browser</strong> with the path to a browser exe.</td></tr>
+              <tr><td>Browser arguments</td><td>Only used with another browser. Inserted before the URL, for example <code>--new-window</code>.</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3 id="type-application">Application</h3>
+          <p>Starts a program.</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Field</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>Program path</td><td>The <code>.exe</code> to start.</td></tr>
+              <tr><td>Arguments</td><td>Fixed; passed on every launch. A Start Menu launch can’t ask for input.</td></tr>
+              <tr><td>Working folder</td><td>Optional.</td></tr>
+              <tr><td>Window</td><td>Normal or Minimized.</td></tr>
+              <tr><td>Run as administrator</td><td>Windows shows a UAC prompt every time you launch it.</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3 id="type-file">File</h3>
+          <p>Opens a file with the app Windows associates with its type. One field: the path.</p>
+
+          <h3 id="type-folder">Folder</h3>
+          <p>Opens a folder in Explorer. One field: the path.</p>
+
+          <h3 id="type-script">Script</h3>
+          <p>Runs a CMD or PowerShell script you type into the editor. See <a href="#scripts">Script shortcuts</a>.</p>
+
+          <figure class="shot shot-narrow">
+            <a class="shot-link" href="assets/screenshots/editor-light.png">
+              <picture>
+                <source data-theme-source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/editor-dark.png">
+                <img src="assets/screenshots/editor-light.png" width="720" height="800" loading="lazy"
+                     alt="Editor dialog titled “Edit ‘pull repo’” with the name field, the type selector set to Script, icon buttons, the Shell set to CMD and a script editor containing git pull and git status.">
+              </picture>
+            </a>
+          </figure>
+        </section>
+
+        <section id="scripts" aria-labelledby="scripts-h">
+          <h2 id="scripts-h">Script shortcuts</h2>
+          <p>A script shortcut becomes a script file in <code>%LOCALAPPDATA%\STARTLAUNCHER\scripts\</code> plus a Start Menu entry that runs it.</p>
+
+          <h3>CMD or PowerShell</h3>
+          <dl>
+            <dt>CMD</dt>
+            <dd>Saved as a <code>.cmd</code> file (UTF-8, CRLF line endings) and run with <code>cmd.exe</code>. Normal batch rules apply, for example <code>%%i</code> in <code>FOR</code> loops.</dd>
+            <dt>PowerShell</dt>
+            <dd>Saved as a <code>.ps1</code> file. The <strong>PowerShell edition</strong> is <strong>Auto</strong> (PowerShell 7 if installed, otherwise Windows PowerShell), <strong>pwsh</strong>, or <strong>Windows PowerShell</strong>. If you choose pwsh and it isn’t installed on a PC, that PC uses Windows PowerShell and the list shows ⚠ “pwsh not found”. Scripts run with <code>-ExecutionPolicy Bypass</code> for that one process; your execution policy is not changed. Your PowerShell profile is not loaded unless you tick <strong>Load PowerShell profile</strong>.</dd>
+          </dl>
+          <p>Bash (Git Bash or WSL) is not available in 1.0; it is planned for 1.1.</p>
+
+          <h3>Your script is saved verbatim</h3>
+          <p>Start Launcher does not escape, rewrite or expand your script text. Only a short header is put in front of it: <code>chcp 65001</code> (UTF-8) for CMD, a change to the working folder if you set one, and your environment variables. For CMD the generated file looks like this:</p>
+<pre><code>@echo off
+chcp 65001 &gt;nul
+cd /d "C:\Users\anna\src\repo"
+set "GIT_TERMINAL_PROMPT=0"
+git pull
+git status</code></pre>
+
+          <h3>Options</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Option</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+              <tr><td>Arguments</td><td>Fixed arguments passed to the script on every launch.</td></tr>
+              <tr><td>Working folder</td><td>Where the script starts. Without one it starts in your user profile.</td></tr>
+              <tr><td>Environment variables</td><td>Key/value pairs set before your script runs.</td></tr>
+              <tr><td>Window</td><td>Normal or Minimized.</td></tr>
+              <tr><td>Keep window open after finish</td><td>Leaves the console open so you can read the output.</td></tr>
+              <tr><td>Run as administrator</td><td>UAC prompt on every launch.</td></tr>
+              <tr><td>Load PowerShell profile</td><td>PowerShell only.</td></tr>
+            </tbody>
+          </table></div>
+          <p>In the script editor, <kbd>Tab</kbd> inserts a tab character. Use <kbd>Ctrl</kbd>+<kbd>Tab</kbd> to move to the next field.</p>
+
+          <div class="callout callout-warn">
+            <strong>Environment variables are stored as plain text</strong>
+            <p>They are saved in your library file, in its backups, in exports and in every synced copy. Do not put passwords, tokens or other secrets in them.</p>
+          </div>
+          <div class="callout">
+            <strong>A console window briefly appears</strong>
+            <p>When a script shortcut starts, Windows opens a console window. This is expected. With <strong>Minimized</strong> it starts minimized. There is no hidden mode, because hiding it would need a helper program between the Start Menu and your script.</p>
+          </div>
+        </section>
+
+        <section id="templates" aria-labelledby="templates-h">
+          <h2 id="templates-h">Templates</h2>
+          <p>Templates are built-in starting points for script shortcuts. Use <strong>From template…</strong> in the main window (or <strong>Start from a template…</strong> when the list is empty), or <strong>Insert from template…</strong> in the script editor. A template only fills in the editor’s fields: shell, script, working folder, environment variables, window and keep-open setting. Nothing about the template is stored in your library, so you can change everything before saving.</p>
+          <p>Most templates use placeholder paths such as <code>%USERPROFILE%\source\repos\my-repo</code>. Change them to your own folders.</p>
+
+          <h3 class="tpl-cat">Git</h3>
+          <ul class="tpl-list">
+            <li class="tpl"><div class="meta"><span class="chip t-cmd">CMD</span></div><h4>Update to latest branch and open VS Code</h4><p>Fetches, checks out the branch in <code>BRANCH</code> (<code>master</code>), fast-forwards it to origin and opens the folder in VS Code. Set the working directory to your repository; change <code>BRANCH</code> to <code>main</code> if needed. If a git step fails, the window stays open so you can read why.</p></li>
+            <li class="tpl"><div class="meta"><span class="chip t-cmd">CMD</span></div><h4>Status and recent commits</h4><p>Shows <code>git status</code> and the last 15 commits of the repository in the working directory. The window stays open.</p></li>
+            <li class="tpl"><div class="meta"><span class="chip t-ps">PowerShell</span></div><h4>Pull every repository in a folder</h4><p>Fast-forwards every Git repository directly inside the working directory and lists the ones that failed. The window stays open.</p></li>
+          </ul>
+          <h3 class="tpl-cat">Development</h3>
+          <ul class="tpl-list">
+            <li class="tpl"><div class="meta"><span class="chip t-ps">PowerShell</span></div><h4>Start dev server and open the browser</h4><p>Opens <code>http://localhost:PORT</code> in your browser and runs <code>npm run dev</code> in this window (<kbd>Ctrl</kbd>+<kbd>C</kbd> stops it). Refresh the browser if the server needs a moment to start.</p></li>
+            <li class="tpl"><div class="meta"><span class="chip t-cmd">CMD</span></div><h4>Start a Docker Compose project</h4><p>Runs <code>docker compose up -d</code> in the working directory and shows the containers. The window stays open.</p></li>
+          </ul>
+          <h3 class="tpl-cat">Productivity</h3>
+          <ul class="tpl-list">
+            <li class="tpl"><div class="meta"><span class="chip t-ps">PowerShell</span></div><h4>Start my workday (open sites and apps)</h4><p>Opens a list of websites in your default browser and starts a list of programs. Edit the two lists at the top of the script.</p></li>
+            <li class="tpl"><div class="meta"><span class="chip t-ps">PowerShell</span></div><h4>Back up a folder to a timestamped zip</h4><p>Zips the folder in <code>SOURCE</code> into <code>TARGET\&lt;folder&gt;-&lt;date&gt;-&lt;time&gt;.zip</code>. <code>%VARIABLES%</code> in <code>SOURCE</code> and <code>TARGET</code> are expanded. The window stays open.</p></li>
+          </ul>
+          <h3 class="tpl-cat">System</h3>
+          <ul class="tpl-list">
+            <li class="tpl"><div class="meta"><span class="chip t-cmd">CMD</span></div><h4>Flush DNS and show IP addresses</h4><p>Clears the DNS cache and lists this PC’s IP addresses and gateways. The window stays open.</p></li>
+            <li class="tpl"><div class="meta"><span class="chip t-ps">PowerShell</span></div><h4>Restart Windows Explorer</h4><p>Restarts the taskbar, Start and desktop when they hang. Open Explorer windows are closed.</p></li>
+          </ul>
+
+          <figure class="shot shot-medium">
+            <a class="shot-link" href="assets/screenshots/templates-light.png">
+              <picture>
+                <source data-theme-source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/templates-dark.png">
+                <img src="assets/screenshots/templates-light.png" width="900" height="580" loading="lazy"
+                     alt="Script templates dialog: a categorized list on the left and, on the right, the description, settings and script of the selected template, with Use template and Cancel buttons.">
+              </picture>
+            </a>
+          </figure>
+        </section>
+
+        <section id="paths" aria-labelledby="paths-h">
+          <h2 id="paths-h">Paths and environment variables</h2>
+          <p>Paths and working folders can contain variables such as <code>%USERPROFILE%</code>, <code>%LOCALAPPDATA%</code> or <code>%ProgramFiles%</code>. They are expanded on each PC when the Start Menu entries are generated. If you sync your library, write <code>%USERPROFILE%\src\repo</code> instead of <code>C:\Users\anna\src\repo</code> and the same shortcut works on PCs with different user names.</p>
+          <p>Script text is never expanded by Start Launcher; the shell does that when the script runs.</p>
+          <p>A path that doesn’t exist on this PC is not an error. The shortcut is saved and generated anyway (so it fails visibly if you launch it), and the list shows ⚠ “path not found”.</p>
+        </section>
+
+        <section id="icons" aria-labelledby="icons-h">
+          <h2 id="icons-h">Icons</h2>
+          <p>Every type has a sensible default icon: a globe for URLs in the default browser, the browser’s icon for another browser, the program’s own icon for applications, the file type’s icon for files, a folder icon for folders and the shell’s icon for scripts.</p>
+          <p>To use your own, open the editor and choose <strong>Choose icon file…</strong> (<code>.ico</code> or <code>.png</code>) or <strong>Extract from exe…</strong> (<code>.exe</code> or <code>.dll</code>; pick one if the file contains several). <strong>Reset to default</strong> removes the custom icon. Custom icons are stored inside the library file, so they sync with it.</p>
+        </section>
+
+        <section id="managing" aria-labelledby="managing-h">
+          <h2 id="managing-h">Enable, disable and bulk actions</h2>
+          <ul>
+            <li><strong>Enable/Disable</strong>: a disabled shortcut stays in your library but has no Start Menu entry. Use the switch in the row, the toolbar button or <kbd>Space</kbd>.</li>
+            <li><strong>Duplicate</strong> creates a copy named “Name (copy)”, “Name (copy 2)” and so on.</li>
+            <li><strong>Delete</strong> (<kbd>Del</kbd>) asks for confirmation, then removes the shortcut and its Start Menu entry.</li>
+            <li><strong>Search</strong> (<kbd>Ctrl</kbd>+<kbd>F</kbd>) filters by name and target.</li>
+          </ul>
+          <h3>Several shortcuts at once</h3>
+          <p>Select several rows with <kbd>Ctrl</kbd>+click or <kbd>Shift</kbd>+click. <strong>Delete</strong>, <strong>Enable</strong> and <strong>Disable</strong> then apply to all selected shortcuts as one change. If the selection mixes enabled and disabled shortcuts, the button enables all of them. <strong>Export…</strong> can also export just the selection.</p>
+          <h3>Markers in the list</h3>
+          <ul>
+            <li>⚠ <strong>path not found</strong>: the path doesn’t exist on this PC.</li>
+            <li>⚠ <strong>pwsh not found</strong>: PowerShell 7 isn’t installed; Windows PowerShell is used.</li>
+            <li><strong>disabled</strong>: no Start Menu entry.</li>
+            <li><strong>unsupported type</strong>: the shortcut was created by a newer Start Launcher (see <a href="#read-only">read-only mode</a>).</li>
+          </ul>
+        </section>
+
+        <section id="keyboard" aria-labelledby="keyboard-h">
+          <h2 id="keyboard-h">Keyboard shortcuts</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Keys</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>New shortcut</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Search by name or target</td></tr>
+              <tr><td><kbd>Esc</kbd> (in search)</td><td>Clear the search</td></tr>
+              <tr><td><kbd>↓</kbd> (in search)</td><td>Move to the list</td></tr>
+              <tr><td><kbd>Enter</kbd> / double-click</td><td>Edit the selected shortcut</td></tr>
+              <tr><td><kbd>F5</kbd></td><td>Test the selected shortcut</td></tr>
+              <tr><td><kbd>Space</kbd> (in the list)</td><td>Enable or disable the selected shortcuts</td></tr>
+              <tr><td><kbd>Del</kbd> (in the list)</td><td>Delete the selected shortcuts</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Settings</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> (script editor)</td><td>Next field (<kbd>Tab</kbd> inserts a tab)</td></tr>
+              <tr><td><kbd>Alt</kbd>+underlined letter</td><td>Access keys on buttons</td></tr>
+            </tbody>
+          </table></div>
+          <p>The whole app works with the keyboard and at 100–200&nbsp;% display scaling.</p>
+        </section>
+
+        <section id="import-export" aria-labelledby="ie-h">
+          <h2 id="ie-h">Import and export</h2>
+          <p>Exports use the same format as the library, so any library file can be imported too.</p>
+          <ul>
+            <li><strong>Export…</strong> saves all shortcuts or only the selected ones, icons included, into a file name you choose. Use it to share shortcuts or keep your own backup.</li>
+            <li><strong>Import…</strong> reads such a file. For each name that already exists you choose <strong>Skip</strong>, <strong>Rename</strong> (adds “(2)”, “(3)”, …) or <strong>Replace</strong> (overwrites the existing shortcut). Tick “Apply to all remaining conflicts” to answer once. Invalid entries are listed and skipped; the rest are imported.</li>
+            <li>Imported shortcuts keep their enabled state and are active immediately. There is no review step.</li>
+            <li>A file from a newer Start Launcher is rejected with “Update STARTLAUNCHER to import this file”.</li>
+          </ul>
+          <div class="callout callout-warn">
+            <strong>Only import files from people you trust</strong>
+            <p>A script shortcut runs whatever its script says when you launch it.</p>
+          </div>
+        </section>
+
+        <section id="sync" aria-labelledby="sync-h">
+          <h2 id="sync-h">Library location and syncing between PCs</h2>
+          <p>All your shortcuts live in one file, <code>startlauncher.json</code> (the library), icons included. To share shortcuts between PCs, keep it in a folder your sync tool synchronizes, such as Dropbox or OneDrive. Start Launcher has no cloud sync of its own.</p>
+          <h3>First PC</h3>
+          <p>Open <strong>Settings → Library location → Change…</strong> and pick a folder inside Dropbox or OneDrive. Start Launcher moves the library there.</p>
+          <h3>Each additional PC</h3>
+          <p>Install Start Launcher, open <strong>Settings → Library location → Change…</strong> and pick the same synced folder. Start Launcher finds the library and asks:</p>
+          <ul>
+            <li><strong>Use the library found there</strong> (default): this PC switches to the synced library. Its previous local library is kept in <code>backups\</code>.</li>
+            <li><strong>Merge this device’s shortcuts into it</strong>: this PC’s shortcuts are imported into the synced library, with the same conflict handling as <a href="#import-export">Import</a>.</li>
+          </ul>
+          <p>Settings, backups, generated files and your license file stay on each PC and are not synced.</p>
+          <h3>Edits on two PCs</h3>
+          <p>Before saving, Start Launcher checks whether the file changed on disk. If it did, it applies only your edit, by shortcut, on top of the newer file. If both PCs changed the same shortcut, your version is kept and you see a notice: “‘X’ was also changed on another device; your version was kept.” Sync tools sometimes create “conflicted copy” files; Start Launcher ignores them. Only <code>startlauncher.json</code> counts.</p>
+          <div class="callout callout-warn" id="sync-limitation">
+            <strong>Known limitation: synced changes appear when you open Start Launcher</strong>
+            <p>Because nothing runs in the background, a change made on another PC reaches this PC’s Start Menu only when you next open Start Launcher here. While the app is open, it picks up synced changes right away. Tip: after editing on one PC, open Start Launcher once on the others; you can close it again immediately.</p>
+          </div>
+        </section>
+
+        <section id="read-only" aria-labelledby="ro-h">
+          <h2 id="ro-h">Read-only mode for newer libraries</h2>
+          <p>If another PC runs a newer Start Launcher and saved the library in a newer format, an older version opens it read-only and shows: “This library was created by a newer STARTLAUNCHER. Update to edit.”</p>
+          <ul>
+            <li>It still creates Start Menu entries for every shortcut it understands.</li>
+            <li>Shortcuts it doesn’t understand are listed as “unsupported type” and skipped.</li>
+            <li>It never writes the file, so no data from the newer version is lost.</li>
+          </ul>
+          <p>Update Start Launcher on this PC (<a href="download.html">download</a> or <code>winget upgrade --id {site.wingetId}</code>) to edit again.</p>
+        </section>
+
+        <section id="recovery" aria-labelledby="recovery-h">
+          <h2 id="recovery-h">When the library can’t be found or read</h2>
+          <p>This happens when the sync client isn’t running, a drive isn’t connected, the folder was renamed or the file is damaged. Start Launcher then <strong>changes nothing</strong>: your existing Start Menu entries stay and keep working. The app shows the path and four options:</p>
+          <dl>
+            <dt>Retry</dt><dd>Try again, for example after starting Dropbox or connecting the drive.</dd>
+            <dt>Choose another location…</dt><dd>Point Start Launcher to where the library is now.</dd>
+            <dt>Restore from backup…</dt><dd>Pick one of the last 20 versions from <code>backups\</code>.</dd>
+            <dt>Create a new empty library here</dt><dd>Start over at that location. This only happens when you click it, so an offline Dropbox can never wipe your shortcuts.</dd>
+          </dl>
+          <p>If a synced change can’t be read while the app is open, the current state is kept and a banner tells you so.</p>
+        </section>
+
+        <section id="settings" aria-labelledby="settings-h">
+          <h2 id="settings-h">Settings</h2>
+          <p>Open with <strong>Settings</strong> or <kbd>Ctrl</kbd>+<kbd>,</kbd>. There are deliberately few of them:</p>
+          <dl>
+            <dt>Library location</dt><dd>The current path, <strong>Change…</strong> (see <a href="#sync">syncing</a>) and <strong>Open folder</strong>.</dd>
+            <dt>Theme</dt><dd>System (follow Windows), Light or Dark.</dd>
+            <dt>Start Menu → Regenerate now</dt><dd>Rebuilds all Start Launcher entries from the library. This also happens automatically on start, after every save and when a synced change arrives while the app is open.</dd>
+            <dt>License</dt><dd>Shows “Personal use” or “Commercial license — licensed to …”. <strong>Load license file…</strong> and <strong>Buy commercial license</strong>.</dd>
+            <dt>About</dt><dd>Version, local data folder, and links to the website, user guide and release notes.</dd>
+          </dl>
+        </section>
+
+        <section id="files" aria-labelledby="files-h">
+          <h2 id="files-h">Files and owned folders</h2>
+<pre><code>%LOCALAPPDATA%\STARTLAUNCHER\
+  settings.json        this PC's settings (library location, theme)
+  startlauncher.json   your library, unless you moved it
+  license.json         your license file, if you loaded one
+  backups\             the last 20 versions of the library
+  scripts\             generated, do not edit
+  icons\               generated, do not edit</code></pre>
+          <p>The program itself lives in <code>%LOCALAPPDATA%\Programs\STARTLAUNCHER\</code>. Generated shortcuts never point into that folder, so upgrades don’t break them.</p>
+          <div class="callout callout-warn">
+            <strong>Do not put your own files in these folders</strong>
+            <p>Start Launcher fully manages three folders and makes them match your library exactly every time it regenerates. Anything in them that Start Launcher did not create is deleted, subfolders included.</p>
+            <ol>
+              <li><code>%APPDATA%\Microsoft\Windows\Start Menu\Programs\STARTLAUNCHER\</code></li>
+              <li><code>%LOCALAPPDATA%\STARTLAUNCHER\scripts\</code></li>
+              <li><code>%LOCALAPPDATA%\STARTLAUNCHER\icons\</code></li>
+            </ol>
+            <p>Files you edit there by hand are reset, and Start Menu entries you delete there come back the next time you open Start Launcher. To remove an entry, disable or delete the shortcut in the app.</p>
+          </div>
+          <p>The app’s own Start Menu entry, <code>…\Start Menu\Programs\STARTLAUNCHER.lnk</code>, sits next to the first folder, not inside it.</p>
+          <p>The library is plain, indented JSON (UTF-8). You can read it, diff it or keep it in Git. If you edit it by hand while the app is open, Start Launcher reloads it.</p>
+        </section>
+
+        <section id="upgrade-uninstall" aria-labelledby="uu-h">
+          <h2 id="uu-h">Upgrade and uninstall</h2>
+          <p><strong>Upgrade:</strong> run the new installer or <code>winget upgrade --id {site.wingetId}</code>. Your library and settings are kept, and the Start Menu entries are regenerated.</p>
+          <p><strong>Uninstall</strong> (Windows Settings → Apps, or <code>winget uninstall --id {site.wingetId}</code>):</p>
+          <ul>
+            <li>All Start Menu entries created by Start Launcher, the generated scripts and icons, the app’s own Start Menu entry and the program files are always removed.</li>
+            <li>You are asked <strong>“Keep your shortcut library and settings?”</strong> The default is Keep; reinstalling later restores all your shortcuts. A silent uninstall keeps the data.</li>
+            <li>If you choose to remove them, <code>settings.json</code>, <code>backups\</code>, <code>license.json</code> and the library in <code>%LOCALAPPDATA%\STARTLAUNCHER\</code> are deleted. <strong>A library stored anywhere else, for example in Dropbox, is never deleted</strong>, because other PCs may still use it.</li>
+          </ul>
+        </section>
+
+        <section id="troubleshooting" aria-labelledby="ts-h">
+          <h2 id="ts-h">Troubleshooting</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th scope="col">Problem</th><th scope="col">What to do</th></tr></thead>
+            <tbody>
+              <tr><td>A new shortcut isn’t found in Start</td><td>Wait a few seconds for Windows Search to index it. Check that the shortcut is enabled.</td></tr>
+              <tr><td>Start finds a different app first</td><td>Pick a more distinctive name; the editor warns about overlapping names.</td></tr>
+              <tr><td>Shortcuts from another PC are missing</td><td>Open Start Launcher on this PC (see the <a href="#sync-limitation">known limitation</a>) and check that the sync tool has finished.</td></tr>
+              <tr><td>⚠ “path not found”</td><td>The path doesn’t exist on this PC. Use <code>%USERPROFILE%</code>-style paths for synced libraries.</td></tr>
+              <tr><td>⚠ “pwsh not found”</td><td>PowerShell 7 isn’t installed; the shortcut uses Windows PowerShell instead.</td></tr>
+              <tr><td>A console window flashes when a script starts</td><td>Expected. Set Window to Minimized to keep it out of the way.</td></tr>
+              <tr><td>A UAC prompt appears every time</td><td>“Run as administrator” is on for that shortcut. That is how Windows handles it; turn it off if the action doesn’t need it.</td></tr>
+              <tr><td>A Start Menu entry I deleted came back</td><td>Start Launcher restores everything in its owned folders. Disable or delete the shortcut in the app instead.</td></tr>
+              <tr><td>“Library not found / invalid”</td><td>See <a href="#recovery">When the library can’t be found or read</a>.</td></tr>
+              <tr><td>Editing is disabled, banner says “newer STARTLAUNCHER”</td><td>Update Start Launcher on this PC.</td></tr>
+              <tr><td>A pin disappeared after renaming</td><td>Renaming creates a new Start Menu entry, so pin it again. Pins of unchanged shortcuts are kept.</td></tr>
+              <tr><td>“Regenerated with N errors”</td><td>A file was locked, for example. Click <strong>Details…</strong>, close whatever holds the file and use <strong>Settings → Regenerate now</strong>.</td></tr>
+            </tbody>
+          </table></div>
+          <p>Still stuck? Check the <a href="faq.html">FAQ</a> or <a href={`${site.github}/issues`}>open an issue on GitHub</a>.</p>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</Base>

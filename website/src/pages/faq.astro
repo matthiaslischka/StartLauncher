@@ -1,0 +1,171 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+---
+<Base
+  page="faq.html"
+  title="FAQ – Start Launcher"
+  description="Answers about Start Launcher: background processes, console windows, Bash, admin rights, syncing between PCs, offline libraries, telemetry, uninstalling and licensing."
+  ogTitle="Start Launcher FAQ"
+  ogDescription="Does it run in the background? Why does a console flash? Can I sync between PCs? Is it free?"
+>
+  <div class="container">
+    <div class="page-head">
+      <h1>Frequently asked questions</h1>
+      <p class="lead">Short answers. The <a href="docs.html">documentation</a> has the details.</p>
+    </div>
+
+    <div class="faq">
+      <h2 id="general">General</h2>
+
+      <details id="what">
+        <summary>What does Start Launcher actually do?</summary>
+        <div class="answer">
+          <p>You define named shortcuts (a URL, an application, a file, a folder, or a CMD or PowerShell script). For each enabled one, Start Launcher writes a <code>.lnk</code> file into <code>%APPDATA%\Microsoft\Windows\Start Menu\Programs\STARTLAUNCHER\</code>. Windows Search indexes it like any installed app, so you press <kbd>Win</kbd>, type the name and press <kbd>Enter</kbd>.</p>
+        </div>
+      </details>
+
+      <details id="background">
+        <summary>Does it run in the background?</summary>
+        <div class="answer">
+          <p>No. There is no service, tray icon, scheduled task, Run key or autostart entry. Start Launcher only runs while its window is open (and briefly during install or upgrade, to regenerate your entries). Once you close it, no Start Launcher process is running, and your shortcuts keep working, including after a restart: they are ordinary Start Menu shortcuts that point directly at the program, file, folder or generated script.</p>
+        </div>
+      </details>
+
+
+      <details id="store">
+        <summary>Why isn’t it in the Microsoft Store?</summary>
+        <div class="answer">
+          <p>Store apps are packaged as MSIX, and MSIX redirects writes to <code>%APPDATA%</code> into a private location. The Start Menu entries Start Launcher generates would then be invisible to Windows. It is distributed through GitHub Releases and winget instead.</p>
+        </div>
+      </details>
+
+      <h2 id="scripts">Scripts</h2>
+
+      <details id="console">
+        <summary>Why does a console window flash when I start a script shortcut?</summary>
+        <div class="answer">
+          <p>Script shortcuts launch <code>cmd.exe</code> or PowerShell directly, and Windows gives them a console window. This is expected. Set <strong>Window</strong> to <strong>Minimized</strong> to keep it out of the way, or turn on <strong>Keep window open after finish</strong> if you want to read the output.</p>
+        </div>
+      </details>
+
+      <details id="hidden">
+        <summary>Can I run a script completely hidden?</summary>
+        <div class="answer">
+          <p>Not in 1.0. Hiding the console would need a helper program (a VBS or launcher shim) between the Start Menu and your script. Start Launcher avoids that on purpose, so your shortcuts never depend on it. Only Normal and Minimized are supported.</p>
+        </div>
+      </details>
+
+      <details id="bash">
+        <summary>Can I use Bash (Git Bash or WSL)?</summary>
+        <div class="answer">
+          <p>Not yet. Version 1.0 supports CMD and PowerShell. Bash is planned for 1.1. Until then you can create a CMD or PowerShell script that calls <code>bash.exe</code> or <code>wsl.exe</code> yourself.</p>
+        </div>
+      </details>
+
+      <details id="policy">
+        <summary>Will my execution policy block PowerShell scripts?</summary>
+        <div class="answer">
+          <p>No. Each PowerShell shortcut runs with <code>-ExecutionPolicy Bypass</code> for that one process. Start Launcher never changes your machine or user execution policy. Your profile is not loaded unless you tick <strong>Load PowerShell profile</strong>.</p>
+        </div>
+      </details>
+
+      <details id="uac">
+        <summary>Why do I get a UAC prompt every time I launch a shortcut?</summary>
+        <div class="answer">
+          <p>That shortcut has <strong>Run as administrator</strong> turned on. Windows then asks for permission on every launch. That is intended: Start Launcher never elevates anything automatically and never runs as administrator itself. Turn the option off if the action doesn’t need it.</p>
+        </div>
+      </details>
+
+      <details id="arguments">
+        <summary>Can a shortcut ask for input when I launch it?</summary>
+        <div class="answer">
+          <p>No. Arguments are fixed per shortcut, because a launch from Start can’t pass arguments. If you need variants, create several shortcuts, or let the script itself prompt (for example with <code>set /p</code> or <code>Read-Host</code>) and keep the window open.</p>
+        </div>
+      </details>
+
+      <details id="secrets">
+        <summary>Can I store passwords or API tokens in a shortcut?</summary>
+        <div class="answer">
+          <p>Please don’t. Environment variables and script text are stored as plain text in your library, its backups, exports and any synced copy. Version 1.0 has no secret storage.</p>
+        </div>
+      </details>
+
+      <h2 id="sync">Sync and data</h2>
+
+      <details id="sync-pcs">
+        <summary>Can I sync my shortcuts between PCs?</summary>
+        <div class="answer">
+          <p>Yes. All shortcuts, icons included, live in one file, <code>startlauncher.json</code>. Move it into a Dropbox or OneDrive folder via <strong>Settings → Library location → Change…</strong> on the first PC, then pick the same folder on the others. Use variables such as <code>%USERPROFILE%</code> in paths so the same shortcut works on PCs with different user names. See <a href="docs.html#sync">Syncing between PCs</a>.</p>
+        </div>
+      </details>
+
+      <details id="sync-delay">
+        <summary>I changed a shortcut on my laptop. Why doesn’t my desktop have it yet?</summary>
+        <div class="answer">
+          <p>Because nothing runs in the background, a synced change reaches a PC’s Start Menu only when Start Launcher is next opened there. While the app is open it picks up changes right away. Open it once on the other PC; you can close it again immediately. This is a deliberate trade-off for having no background process.</p>
+        </div>
+      </details>
+
+      <details id="offline">
+        <summary>What happens if Dropbox is offline or the library can’t be read?</summary>
+        <div class="answer">
+          <p>Start Launcher changes nothing. Your existing Start Menu entries stay and keep working. The app shows the path with <strong>Retry</strong>, <strong>Choose another location…</strong>, <strong>Restore from backup…</strong> and <strong>Create a new empty library here</strong>. It never creates an empty library or removes entries on its own.</p>
+        </div>
+      </details>
+
+      <details id="versions">
+        <summary>What if my PCs run different Start Launcher versions?</summary>
+        <div class="answer">
+          <p>An older version that finds a library saved by a newer one opens it read-only. It still creates the Start Menu entries it understands, never writes the file, and asks you to update before editing. Unknown data is always kept.</p>
+        </div>
+      </details>
+
+      <h2 id="install">Install and privacy</h2>
+
+      <details id="admin">
+        <summary>Do I need admin rights?</summary>
+        <div class="answer">
+          <p>No. Start Launcher installs per user into <code>%LOCALAPPDATA%\Programs\STARTLAUNCHER\</code> and writes only to your own profile.</p>
+        </div>
+      </details>
+
+      <details id="telemetry">
+        <summary>Is there telemetry? Does it need internet access?</summary>
+        <div class="answer">
+          <p>No telemetry, no accounts, no license check, and everything works offline. The app makes no network calls of its own. The only exceptions are the URLs you chose to open and the Buy link, which opens in your browser when you click it. See <a href="privacy.html">Privacy</a>.</p>
+        </div>
+      </details>
+
+      <details id="uninstall">
+        <summary>How do I uninstall but keep my shortcuts?</summary>
+        <div class="answer">
+          <p>Uninstall from Windows Settings → Apps or with <code>winget uninstall</code>. All generated Start Menu entries, scripts and icons are removed in any case. When asked <strong>“Keep your shortcut library and settings?”</strong>, choose Keep (the default). If you reinstall later, all your shortcuts come back. A library stored outside <code>%LOCALAPPDATA%\STARTLAUNCHER\</code>, for example in Dropbox, is never deleted, even if you choose to remove your data.</p>
+        </div>
+      </details>
+
+      <h2 id="licensing">Licensing</h2>
+
+      <details id="free">
+        <summary>Is it free?</summary>
+        <div class="answer">
+          <p>For personal, non-commercial use, yes: no key, no registration. Commercial use needs a one-time, perpetual license. The proposed price is {site.price} per seat. All features work for everyone either way; there is no activation, no online check and no reminder dialog.</p>
+        </div>
+      </details>
+
+      <details id="commercial">
+        <summary>What counts as commercial use?</summary>
+        <div class="answer">
+          <p>The working definition is “any use in connection with paid work”. If Start Launcher helps you do your job, it is commercial use. The exact terms (seats, devices, organizations) will be in the license agreement, which is still being written. See the <a href="license.html">license summary</a>.</p>
+        </div>
+      </details>
+
+      <details id="license-file">
+        <summary>How does the license file work?</summary>
+        <div class="answer">
+          <p>After buying you receive a signed license file. Load it in <strong>Settings → License → Load license file…</strong>. The app checks the signature offline and shows “Commercial license — licensed to …”. An invalid file is rejected and nothing else changes.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</Base>

@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\StartLauncher.Core\StartLauncher.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- WPF imaging (WIC) is used only to decode PNG/ICO input in Icons/. Encoding is our own (deterministic). -->
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="StartLauncher.Windows.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- make-url-icon.cs is a standalone file-based generator script, not part of this assembly. -->
+    <Compile Remove="Resources\**" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('Resources\url.ico')">
+    <EmbeddedResource Include="Resources\url.ico" LogicalName="StartLauncher.Windows.Resources.url.ico" />
+  </ItemGroup>
+
+</Project>

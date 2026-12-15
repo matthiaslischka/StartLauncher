@@ -1,0 +1,295 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+import Shot from '../components/Shot.astro';
+import TypeIcon from '../components/TypeIcon.astro';
+import StartMenuScene from '../components/StartMenuScene.astro';
+
+// Scroll story under the hero. Every step must stay true to the real app (see
+// app/docs/USER-GUIDE.md); the screenshots are real, the last step is an HTML scene.
+const steps = [
+  {
+    kicker: 'Your list',
+    title: 'All your shortcuts in one list',
+    body: 'URLs, apps, files, folders and scripts, each under a name you choose. Switch one off and its Start Menu entry disappears.',
+    shot: 'main', w: 980, h: 680,
+    alt: 'Main window listing seven shortcuts with type labels and enable switches: Budget (file, marked “path not found”), Downloads (folder), Mail (URL), Notepad (application), pull repo (CMD script), restart explorer (PowerShell, disabled) and Taskboard (URL).',
+  },
+  {
+    kicker: 'Define',
+    title: 'Pick a type, give it a name, save',
+    body: '<kbd>Ctrl</kbd>+<kbd>N</kbd>, choose URL, Application, File, Folder or Script, enter the target. Scripts are typed right into the editor and saved exactly as written.',
+    shot: 'editor', w: 720, h: 800,
+    alt: 'Edit dialog for the shortcut “pull repo”: name field, type buttons for URL, Application, File, Folder and Script (selected), icon options, shell set to CMD and a script editor containing git pull and git status.',
+  },
+  {
+    kicker: 'Templates',
+    title: 'Or start from a template',
+    body: 'Nine ready-made scripts: update a branch and open VS Code, pull every repo, start a dev server, open your workday. Adjust it and save.',
+    shot: 'templates', w: 900, h: 580,
+    alt: 'Script templates dialog grouped into Git, Development and Productivity. “Update to latest branch and open VS Code” is selected and its CMD script is shown with a description.',
+  },
+  {
+    kicker: 'Launch',
+    title: 'Press Win, type the name, press Enter',
+    body: 'Every enabled shortcut is a real Start Menu entry, so Windows Search finds it like any installed app. A few letters are usually enough.',
+    shot: 'windows-search', w: 1085, h: 937,
+    alt: 'Windows Start Menu search with “dev start” typed. The best match is the shortcut “dev startlauncher”, ready to open.',
+  },
+  {
+    kicker: 'Done',
+    title: 'Close the app. The shortcuts stay.',
+    body: 'The entries are plain <code>.lnk</code> files, so nothing has to keep running: no service, no tray icon, no autostart. Your library is one JSON file you can sync between PCs.',
+    shot: 'scene', w: 0, h: 0, alt: '',
+  },
+] as const;
+
+const types = [
+  { type: 'url', title: 'URL', body: 'Any absolute URI: <code>https:</code>, <code>mailto:</code>, <code>vscode:</code> and so on. Opens in your default browser or a browser you choose, with optional arguments such as <code>--new-window</code>.' },
+  { type: 'app', title: 'Application', body: 'Starts a program with fixed arguments and a working folder. Window normal or minimized; optionally run as administrator.' },
+  { type: 'file', title: 'File', body: 'Opens a file with the app Windows associates with it, for example a spreadsheet you update every week.' },
+  { type: 'folder', title: 'Folder', body: 'Opens a folder in Explorer. Paths may use <code>%USERPROFILE%</code> and other environment variables.' },
+  { type: 'cmd', title: 'CMD script', body: 'A batch script you type into the editor, saved verbatim as a <code>.cmd</code> file, with working folder, environment variables and “keep window open”.' },
+  { type: 'ps', title: 'PowerShell script', body: 'Saved as a <code>.ps1</code> file. Runs with PowerShell 7 if installed, otherwise Windows PowerShell. Your execution policy is not changed.' },
+] as const;
+
+// Hero examples: what you type after Win, and what happens. They fly in one after another
+// (see .rotator in styles.css and site.js). Keep each one true to a shortcut type or a
+// built-in template.
+const examples = [
+  { name: 'taskboard', result: 'opens your taskboard in the browser' },
+  { name: 'start work', result: 'git pull, then VS Code opens with your project already loaded' },
+  { name: 'invoices', result: 'opens your invoices folder in Explorer' },
+  { name: 'dev server', result: 'npm run dev starts and your app opens in the browser' },
+  { name: 'pull all', result: 'pulls every Git repository in your projects folder' },
+  { name: 'workday', result: 'opens your sites and starts your apps for the day' },
+  { name: 'backup', result: 'zips a folder into a timestamped backup' },
+  { name: 'fix taskbar', result: 'restarts Windows Explorer when the taskbar hangs' },
+];
+---
+<Base
+  page="index.html"
+  bodyClass="home"
+  title="Start Launcher – Named Start Menu shortcuts for Windows"
+  description="Define named shortcuts for URLs, apps, files, folders and CMD or PowerShell scripts. Start Launcher turns them into Start Menu entries: press Win, type the name, press Enter. Nothing runs in the background."
+  ogTitle="Start Launcher – Named Start Menu shortcuts for Windows"
+  ogDescription="Press Win, type the name, press Enter. URLs, apps, files, folders and scripts as real Start Menu entries, with no background process."
+>
+
+  <!-- ===== Hero ===== -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container">
+      <p class="hero-tagline">Turn your Start Menu into a powerful shortcut launcher.</p>
+      <!-- TODO: verify license/attribution of the rocket icon before publishing -->
+      <img class="hero-logo" src="assets/logo.png" alt="Start Launcher logo" width="88" height="88">
+      <h1 id="hero-title" class="visually-hidden">Press Win, type a name, press Enter.</h1>
+      <ul class="rotator" aria-label="Examples">
+        {examples.map((ex) => (
+          <li class="rot-item">
+            <span class="rot-input"><kbd>Win</kbd><span class="rot-plus" aria-hidden="true">+</span><span class="visually-hidden">, type </span><span class="rot-typed">{ex.name}</span></span>
+            <span class="rot-result"><span class="rot-arrow" aria-hidden="true">→</span><span class="visually-hidden">: </span>{ex.result}</span>
+          </li>
+        ))}
+      </ul>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="download.html">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          Download for Windows
+        </a>
+        <a class="btn" href="#how-it-works">How it works</a>
+      </div>
+
+      <figure class="hero-quote">
+        <blockquote>
+          <p>I built this for myself back in 2016, and a decade later, I still use it over a hundred times a day.</p>
+        </blockquote>
+        <figcaption>
+          <img src="assets/author.jpg" alt="" width="56" height="56">
+          <a class="quote-name" href={site.authorUrl}>{site.author}</a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===== How it works: scroll story =====
+       Each step is a normal block of text with its own screenshot (mobile, no-JS, screen readers).
+       On wide screens with JS, the per-step images are hidden visually and a sticky "desktop"
+       (.story-stage, aria-hidden) shows the same screenshots, switching as the steps scroll past.
+       site.js sets data-step on .story and .is-active on the current step. -->
+  <section id="how-it-works" class="story" aria-labelledby="story-title">
+    <div class="container">
+      <div class="story-grid">
+        <div class="section-head story-head">
+          <p class="eyebrow">How it works</p>
+          <h2 id="story-title">Define a shortcut once. Open it from Start forever.</h2>
+          <p>Start Launcher is a small Windows app for your named shortcuts. It writes them into the Start Menu, then gets out of the way.</p>
+        </div>
+
+        <ol class="story-steps">
+          {steps.map((st, i) => (
+            <li class={`story-step${i === 0 ? ' is-active' : ''}`} data-step={i}>
+              <div class="step-text">
+                <p class="step-num"><span>{String(i + 1).padStart(2, '0')}</span> {st.kicker}</p>
+                <h3>{st.title}</h3>
+                <p set:html={st.body} />
+              </div>
+              <figure class="step-media">
+                {st.shot === 'scene' ? <StartMenuScene /> : (
+                  <Shot name={st.shot} width={st.w} height={st.h} alt={st.alt} themed={st.shot !== 'windows-search'} class={`step-shot shot-${st.shot}`} />
+                )}
+              </figure>
+            </li>
+          ))}
+        </ol>
+
+        <div class="story-stage-wrap" aria-hidden="true">
+          <div class="story-stage">
+            <div class="stage-wallpaper"></div>
+            <div class="stage-layer layer-main"><Shot name="main" width={980} height={680} alt="" /></div>
+            <div class="stage-layer layer-editor"><Shot name="editor" width={720} height={800} alt="" /></div>
+            <div class="stage-layer layer-templates"><Shot name="templates" width={900} height={580} alt="" /></div>
+            <div class="stage-layer layer-search">
+              <Shot name="windows-search" width={1085} height={937} alt="" themed={false} />
+              <div class="stage-keys"><kbd>Win</kbd><span>dev start</span><kbd>Enter</kbd></div>
+            </div>
+            <div class="stage-layer layer-scene"><StartMenuScene /></div>
+          </div>
+          <ol class="stage-rail">
+            {steps.map((st) => <li>{st.kicker}</li>)}
+          </ol>
+        </div>
+      </div>
+
+      <div class="story-demo">
+        <a class="video-tile" href="assets/demo.mp4" data-video-lightbox
+           aria-label="Play demo video: a URL, an application and a script shortcut are created, then the script is launched from the Start Menu">
+          <img src="assets/demo-poster.jpg" width="1920" height="1080" loading="lazy" alt="">
+          <span class="video-tile-play" aria-hidden="true">
+            <svg focusable="false" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
+          </span>
+        </a>
+        <div class="story-demo-text">
+          <h3>Rather watch it?</h3>
+          <p>Three shortcuts created and one launched from the Start Menu, start to finish.</p>
+          <p class="muted small">Demo video · 68 seconds</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Shortcut types ===== -->
+  <section class="section section-alt" aria-labelledby="types-title">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Six shortcut types</p>
+        <h2 id="types-title">For anything you open more than twice a day</h2>
+      </div>
+      <div class="grid grid-3">
+        {types.map((t, i) => (
+          <div class={`card type-card t-${t.type} reveal`} style={`--i:${i % 3}`}>
+            <span class="type-badge"><TypeIcon type={t.type} /></span>
+            <h3>{t.title}</h3>
+            <p set:html={t.body} />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Features ===== -->
+  <section id="features" class="section" aria-labelledby="features-title">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Small on purpose</p>
+        <h2 id="features-title">One job, done properly</h2>
+        <p>Keep a list of named actions and mirror it into your Start Menu. That is all it does.</p>
+      </div>
+      <div class="grid grid-3">
+        <div class="card reveal" style="--i:0">
+          <span class="card-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></span>
+          <h3>No background process</h3>
+          <p>No service, tray icon, scheduled task or autostart entry. When you close Start Launcher, nothing of it is running, and your shortcuts keep working.</p>
+        </div>
+        <div class="card reveal" style="--i:1">
+          <span class="card-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></span>
+          <h3>Script templates</h3>
+          <p>Nine built-in starting points: update a Git branch and open VS Code, pull every repo in a folder, start a dev server, Docker Compose, a “workday” launcher, zip backups, DNS flush, restart Explorer. <a href="docs.html#templates">See the list</a>.</p>
+        </div>
+        <div class="card reveal" style="--i:2">
+          <span class="card-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5a4 4 0 0 1 0 9.5z"/></svg></span>
+          <h3>One JSON file you can easily sync</h3>
+          <p>All shortcuts, icons included, live in <code>startlauncher.json</code>. Put it in Dropbox or OneDrive to share shortcuts between PCs. Changes from another PC show up when you next open Start Launcher there.</p>
+        </div>
+        <div class="card reveal" style="--i:0">
+          <span class="card-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></span>
+          <h3>Offline, no telemetry</h3>
+          <p>Everything works offline. The app makes no network calls of its own; it only opens URLs you chose and, if you click it, the Buy link.</p>
+        </div>
+        <div class="card reveal" style="--i:1">
+          <span class="card-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>
+          <h3>Keyboard-first</h3>
+          <p><kbd>Ctrl</kbd>+<kbd>N</kbd> new, <kbd>Ctrl</kbd>+<kbd>F</kbd> search, <kbd>Enter</kbd> edit, <kbd>F5</kbd> test, <kbd>Space</kbd> enable/disable, <kbd>Del</kbd> delete. Multi-select for bulk enable, disable and delete.</p>
+        </div>
+        <div class="card reveal" style="--i:2">
+          <span class="card-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+          <h3>Local backups</h3>
+          <p>Atomic saves, the last 20 versions kept as local backups, and a merge by shortcut when another PC changed the library. If the library is unreachable, your Start Menu is left alone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Why not a separate launcher ===== -->
+  <section class="section section-statement" aria-labelledby="compare-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <h2 id="compare-title">Why run a separate launcher in the background when Windows already has the perfect one built in?</h2>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Pricing teaser ===== -->
+  <section id="pricing" class="section section-after-statement" aria-label="Pricing">
+    <div class="container">
+      <div class="pricing-stack reveal">
+        <div class="card price-card featured">
+          <h3>Personal <span class="badge">Start here</span></h3>
+          <p class="price">Free + Open Source</p>
+          <p class="muted">Private, non-commercial use.</p>
+          <ul>
+            <li>All features</li>
+            <li>No key, no registration</li>
+          </ul>
+          <a class="btn btn-primary" href="download.html">Download free</a>
+        </div>
+        <div class="price-commercial">
+          <h3>Commercial <span class="badge">One-time</span></h3>
+          <p class="pc-price"><strong>{site.price}</strong> per seat, perpetual</p>
+          <p class="pc-note">Required for any use in connection with paid work.</p>
+          <a class="btn btn-small pc-buy" href={site.buyUrl}>Buy license</a>
+        </div>
+      </div>
+      <p class="muted small">Prices and the license terms are not final yet. See the <a href="license.html">license summary</a>.</p>
+    </div>
+  </section>
+
+  <!-- ===== Final call to action ===== -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="container">
+      <div class="cta-panel reveal">
+        <img class="cta-logo" src="assets/logo.png" alt="" width="64" height="64" loading="lazy">
+        <h2 id="cta-title">Your next shortcut is one name away.</h2>
+        <p class="cta-keys" aria-hidden="true"><kbd>Win</kbd><span class="rot-plus">+</span><span class="rot-typed">taskboard</span><kbd>Enter</kbd></p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="download.html">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn" href="docs.html">Read the docs</a>
+        </div>
+        <p class="cta-meta">Windows 10 and 11 · x64 · per-user install, no admin rights · free for personal use</p>
+      </div>
+    </div>
+  </section>
+
+</Base>

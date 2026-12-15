@@ -1,0 +1,441 @@
+<Window x:Class="StartLauncher.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:StartLauncher.App.ViewModels"
+        Title="STARTLAUNCHER"
+        Icon="pack://application:,,,/Assets/startlauncher.ico"
+        Width="980" Height="680" MinWidth="560" MinHeight="420"
+        UseLayoutRounding="True"
+        AutomationProperties.Name="STARTLAUNCHER">
+    <Window.InputBindings>
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
+        <KeyBinding Key="F5" Command="{Binding TestCommand}" />
+        <KeyBinding Key="OemComma" Modifiers="Control" Command="{Binding OpenSettingsCommand}" />
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+            <Setter Property="Padding" Value="12,6,14,6" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+        </Style>
+        <Style x:Key="ToolbarSeparator" TargetType="Border">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20,14,20,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />  <!-- header + search -->
+            <RowDefinition Height="Auto" />  <!-- toolbar -->
+            <RowDefinition Height="Auto" />  <!-- banners -->
+            <RowDefinition Height="*" />     <!-- content -->
+            <RowDefinition Height="Auto" />  <!-- status -->
+        </Grid.RowDefinitions>
+
+        <!-- Header: brand mark, title + count, search, settings -->
+        <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="2*" MaxWidth="340" MinWidth="180" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Image Source="pack://application:,,,/Assets/startlauncher.png" Width="44" Height="44" Margin="0,0,12,0"
+                       RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="STARTLAUNCHER logo" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Shortcuts" FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding CountText}" Style="{StaticResource SecondaryText}" FontSize="12"
+                               Visibility="{Binding IsReady, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Search with icon and placeholder -->
+            <Grid Grid.Column="2" VerticalAlignment="Center" IsEnabled="{Binding IsReady}">
+                <TextBox x:Name="SearchBox" Padding="34,6,10,6"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="Search shortcuts by name or target"
+                         AutomationProperties.HelpText="Ctrl+F"
+                         ToolTip="Filter by name or target (Ctrl+F). Esc clears."
+                         PreviewKeyDown="SearchBox_PreviewKeyDown" />
+                <TextBlock Text="&#xE721;" Style="{StaticResource GlyphText}" HorizontalAlignment="Left" Margin="12,0,0,0"
+                           FontSize="14" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="Search  (Ctrl+F)" Margin="35,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <Button Grid.Column="3" Margin="8,0,0,0" Style="{StaticResource SubtleButton}" VerticalAlignment="Center"
+                    Command="{Binding OpenSettingsCommand}" ToolTip="Settings (Ctrl+,)"
+                    AutomationProperties.Name="Settings">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                    <AccessText Text="Se_ttings" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- Toolbar: primary create actions, selection actions, file actions -->
+        <Grid Grid.Row="1" Margin="0,0,0,12" IsEnabled="{Binding IsReady}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <WrapPanel VerticalAlignment="Center">
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewCommand}"
+                        ToolTip="New shortcut (Ctrl+N)" AutomationProperties.Name="New">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                        <AccessText Text="_New" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{Binding NewFromTemplateCommand}" Padding="12,6,14,6"
+                        ToolTip="New script shortcut from a built-in template" AutomationProperties.Name="New from template">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8A5;" Style="{StaticResource GlyphText}" Margin="0,0,8,0"
+                                   Foreground="{DynamicResource BrandAccentBrush}" />
+                        <AccessText Text="From te_mplate…" />
+                    </StackPanel>
+                </Button>
+                <Border Style="{StaticResource ToolbarSeparator}" />
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding EditCommand}"
+                        ToolTip="Edit the selected shortcut (Enter)" AutomationProperties.Name="Edit">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE70F;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                        <AccessText Text="_Edit" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding DuplicateCommand}"
+                        ToolTip="Duplicate the selected shortcut" AutomationProperties.Name="Duplicate">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8C8;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                        <AccessText Text="D_uplicate" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding ToggleEnabledCommand}"
+                        ToolTip="Enable or disable the selected shortcuts (Space in the list)"
+                        AutomationProperties.Name="Enable or disable">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7E8;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                        <AccessText Text="{Binding ToggleText}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding TestCommand}"
+                        ToolTip="Run the saved shortcut now (F5)" AutomationProperties.Name="Test">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE768;" Style="{StaticResource GlyphText}" Margin="0,0,8,0"
+                                   Foreground="{DynamicResource TypeCmdBrush}" />
+                        <AccessText Text="_Test" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding DeleteCommand}"
+                        ToolTip="Delete the selected shortcuts (Del)" AutomationProperties.Name="Delete">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74D;" Style="{StaticResource GlyphText}" Margin="0,0,8,0"
+                                   Foreground="{DynamicResource DangerBrush}" />
+                        <AccessText Text="_Delete" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding ImportCommand}"
+                        ToolTip="Import shortcuts from a file" AutomationProperties.Name="Import">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B5;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                        <AccessText Text="_Import…" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding ExportCommand}"
+                        ToolTip="Export all or the selected shortcuts to a file" AutomationProperties.Name="Export">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEDE1;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                        <AccessText Text="E_xport…" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Banners -->
+        <StackPanel Grid.Row="2">
+            <Border Style="{StaticResource Banner}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                    Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="Read-only library" AutomationProperties.LiveSetting="Assertive">
+                <DockPanel>
+                    <TextBlock Text="&#xE72E;" Style="{StaticResource GlyphText}" Margin="0,0,10,0"
+                               Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                    <TextBlock Text="{Binding ReadOnlyBanner}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Banner}" Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
+                    Visibility="{Binding HasExternalError, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="Library change could not be read" AutomationProperties.LiveSetting="Assertive">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Command="{Binding DismissExternalErrorCommand}" Margin="8,0,0,0"
+                            Padding="8,4" Style="{StaticResource SubtleButton}" ToolTip="Dismiss"
+                            AutomationProperties.Name="Dismiss library error">
+                        <TextBlock Text="&#xE711;" Style="{StaticResource GlyphText}" FontSize="10" />
+                    </Button>
+                    <TextBlock Text="&#xE7BA;" Style="{StaticResource GlyphText}" Margin="0,0,10,0"
+                               Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                    <TextBlock Text="{Binding ExternalError}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Content -->
+        <Grid Grid.Row="3">
+            <!-- Loading -->
+            <TextBlock Text="Loading your library…" Style="{StaticResource SecondaryText}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- Ready: the list, inside a card -->
+            <Border Style="{StaticResource Card}" Padding="6"
+                    Visibility="{Binding IsReady, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <ListView x:Name="ShortcutList"
+                              ItemsSource="{Binding Items}"
+                              SelectedItem="{Binding SelectedItem}"
+                              SelectionMode="Extended"
+                              SelectionChanged="ShortcutList_SelectionChanged"
+                              HorizontalContentAlignment="Stretch"
+                              Background="Transparent" BorderThickness="0"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              AutomationProperties.Name="Shortcuts">
+                        <ListView.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding EditCommand}" />
+                            <KeyBinding Key="Delete" Command="{Binding DeleteCommand}" />
+                            <KeyBinding Key="Space" Command="{Binding ToggleEnabledCommand}" />
+                        </ListView.InputBindings>
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Margin" Value="0,1" />
+                                <EventSetter Event="MouseDoubleClick" Handler="ShortcutItem_DoubleClick" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ShortcutItemViewModel}">
+                                <Grid Margin="2,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Everything but the switch dims when the shortcut is disabled -->
+                                    <Grid>
+                                        <Grid.Style>
+                                            <Style TargetType="Grid">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.5" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Grid.Style>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border x:Name="Tile" Style="{StaticResource TypeTile}" Width="38" Height="38"
+                                                Margin="0,0,14,0" VerticalAlignment="Center">
+                                            <Grid>
+                                                <Image Source="{Binding IconPng, Converter={StaticResource PngToImage}}"
+                                                       Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource GlyphText}" FontSize="18"
+                                                           Foreground="{Binding (TextElement.Foreground), ElementName=Tile}"
+                                                           Visibility="{Binding IconPng, Converter={StaticResource NullToVisibility}}" />
+                                            </Grid>
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Target}" Style="{StaticResource SecondaryText}" FontSize="12.5"
+                                                       FontFamily="{StaticResource MonoFont}"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Target}" Margin="0,2,0,0" />
+                                            <TextBlock Text="{Binding MarkerText}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0"
+                                                       Visibility="{Binding MarkerText, Converter={StaticResource NotNullToVisibility}}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasWarning}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+
+                                        <!-- Type badge -->
+                                        <Border x:Name="Badge" Grid.Column="2" Style="{StaticResource TypeTile}" CornerRadius="10"
+                                                Padding="10,3" Margin="12,0,16,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding TypeText}" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{Binding (TextElement.Foreground), ElementName=Badge}" />
+                                        </Border>
+                                    </Grid>
+
+                                    <CheckBox Grid.Column="1" Style="{StaticResource SwitchCheckBox}" VerticalAlignment="Center"
+                                              Margin="0,0,6,0"
+                                              IsChecked="{Binding IsEnabled, Mode=OneWay}"
+                                              IsEnabled="{Binding CanToggle}"
+                                              Command="{Binding DataContext.ToggleEnabledCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                              CommandParameter="{Binding}"
+                                              ToolTip="Enabled: appears in the Start Menu"
+                                              AutomationProperties.Name="{Binding Name, StringFormat='Enabled: {0}'}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440"
+                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                        <Image Source="pack://application:,,,/Assets/startlauncher.png" Width="80" Height="80"
+                               HorizontalAlignment="Center" Margin="0,0,0,14"
+                               RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="STARTLAUNCHER logo" />
+                        <TextBlock Text="No shortcuts yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Style="{StaticResource SecondaryText}" TextAlignment="Center" Margin="0,6,0,16"
+                                   Text="Create one and it appears in your Start Menu: press Win, type its name and press Enter." />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewCommand}"
+                                    AutomationProperties.Name="Create a shortcut">
+                                <AccessText Text="Create a _shortcut" />
+                            </Button>
+                            <Button Command="{Binding NewFromTemplateCommand}" Padding="12,6,14,6"
+                                    AutomationProperties.Name="Start from a template">
+                                <AccessText Text="Start from a template…" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Visibility="{Binding NoMatches, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="&#xE721;" Style="{StaticResource GlyphText}" FontSize="28" Margin="0,0,0,8"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        <TextBlock Text="No shortcuts match your search." Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Unreachable / invalid library (§8.4): blocking -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding IsUnavailable, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource Card}" MaxWidth="640" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Margin="0,24" Padding="24" AutomationProperties.Name="Library unavailable">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="40" Height="40" CornerRadius="10" Margin="0,0,14,0"
+                                    Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}">
+                                <TextBlock Text="&#xE7BA;" Style="{StaticResource GlyphText}" FontSize="20"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                            </Border>
+                            <TextBlock Text="{Binding UnavailableTitle}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding UnavailableMessage}" TextWrapping="Wrap" Margin="0,14,0,0" />
+                        <TextBlock Style="{StaticResource SecondaryText}" Margin="0,8,0,0"
+                                   Text="If your library is in a synced folder, make sure the sync client is running and the drive is available, then retry." />
+                        <WrapPanel Margin="0,18,0,0">
+                            <Button Command="{Binding RetryCommand}" Style="{StaticResource PrimaryButton}"
+                                    Margin="0,0,8,8" AutomationProperties.Name="Retry">
+                                <AccessText Text="_Retry" />
+                            </Button>
+                            <Button Command="{Binding ChooseAnotherLocationCommand}" Margin="0,0,8,8" Padding="12,6,14,6"
+                                    AutomationProperties.Name="Choose another location">
+                                <AccessText Text="_Choose another location…" />
+                            </Button>
+                            <Button Command="{Binding RestoreFromBackupCommand}" Margin="0,0,8,8" Padding="12,6,14,6"
+                                    AutomationProperties.Name="Restore from backup">
+                                <AccessText Text="Restore from _backup…" />
+                            </Button>
+                            <Button Command="{Binding CreateEmptyLibraryCommand}" Margin="0,0,8,8" Padding="12,6,14,6"
+                                    AutomationProperties.Name="Create a new empty library here">
+                                <AccessText Text="Create a new _empty library here" />
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Status area (§10.1): results of save, regenerate, test, import -->
+        <Border Grid.Row="4" Margin="0,12,0,0" CornerRadius="8" BorderThickness="1" ClipToBounds="True"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}"
+                AutomationProperties.Name="Status" AutomationProperties.LiveSetting="Polite">
+            <Border.Resources>
+                <!-- Kind → stripe/icon color and glyph -->
+                <Style x:Key="StatusIcon" TargetType="TextBlock" BasedOn="{StaticResource GlyphText}">
+                    <Setter Property="Text" Value="&#xE946;" />
+                    <Setter Property="Foreground" Value="{DynamicResource BrandAccentBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static vm:StatusKind.Success}">
+                            <Setter Property="Text" Value="&#xE930;" />
+                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static vm:StatusKind.Warning}">
+                            <Setter Property="Text" Value="&#xE7BA;" />
+                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static vm:StatusKind.Error}">
+                            <Setter Property="Text" Value="&#xEA39;" />
+                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Resources>
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static vm:StatusKind.Error}">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static vm:StatusKind.Warning}">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding StatusKind}" Value="{x:Static vm:StatusKind.Success}">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel Margin="14,8,8,8">
+                <Button DockPanel.Dock="Right" Command="{Binding DismissStatusCommand}" Margin="6,0,0,0" Padding="8,6"
+                        Style="{StaticResource SubtleButton}" ToolTip="Dismiss" AutomationProperties.Name="Dismiss status">
+                    <TextBlock Text="&#xE711;" Style="{StaticResource GlyphText}" FontSize="10" />
+                </Button>
+                <Button DockPanel.Dock="Right" Command="{Binding ShowStatusDetailsCommand}" Margin="8,0,0,0" Padding="10,4"
+                        Visibility="{Binding HasStatusDetails, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.Name="Show details">
+                    <AccessText Text="Deta_ils…" />
+                </Button>
+                <ProgressBar DockPanel.Dock="Right" IsIndeterminate="True" Width="60" Height="4" Margin="8,0,0,0"
+                             VerticalAlignment="Center"
+                             Visibility="{Binding IsRegenerating, Converter={StaticResource BoolToVisibility}}"
+                             AutomationProperties.Name="Regenerating" />
+                <TextBlock Style="{StaticResource StatusIcon}" FontSize="16" Margin="0,0,10,0" />
+                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

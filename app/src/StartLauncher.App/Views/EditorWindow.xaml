@@ -1,0 +1,412 @@
+<Window x:Class="StartLauncher.App.Views.EditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:StartLauncher.App.ViewModels"
+        Title="{Binding Title}"
+        Width="720" Height="800" MinWidth="500" MinHeight="440"
+        ShowInTaskbar="False" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="BrowseButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="Padding" Value="12,5,12,6" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style x:Key="EditorCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Padding" Value="18,4,18,18" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+
+        <!-- Type picker chips (a ListBox, so arrow keys and screen readers work) -->
+        <Style x:Key="TypeChip" TargetType="ListBoxItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Chip" CornerRadius="18" Padding="6,5,14,5" Margin="0,0,8,8" BorderThickness="1"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="Dot" Style="{StaticResource TypeTile}" Width="24" Height="24" CornerRadius="12"
+                                        Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource GlyphText}" FontSize="12"
+                                               Foreground="{Binding (TextElement.Foreground), ElementName=Dot}" />
+                                </Border>
+                                <TextBlock x:Name="Label" Text="{Binding Label}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource BrandAccentTileBrush}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource BrandAccentBrush}" />
+                                <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: live preview of icon and name -->
+        <Border Padding="24,16,24,14" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <StackPanel Orientation="Horizontal">
+                <Border x:Name="HeaderTile" Style="{StaticResource TypeTile}" Width="48" Height="48" CornerRadius="12"
+                        Margin="0,0,14,0" AutomationProperties.Name="Icon preview">
+                    <Grid>
+                        <Image Source="{Binding IconPng, Converter={StaticResource PngToImage}}" Width="36" Height="36"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="{Binding DefaultGlyph}" Style="{StaticResource GlyphText}" FontSize="22"
+                                   Foreground="{Binding (TextElement.Foreground), ElementName=HeaderTile}"
+                                   Visibility="{Binding HasCustomIcon, Converter={StaticResource InverseBoolToVisibility}}" />
+                    </Grid>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Style="{StaticResource SecondaryText}" FontSize="12"
+                               Text="{Binding Name, StringFormat='Start Menu entry: {0}', TargetNullValue=''}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="24,16,24,8">
+
+                <!-- ============ Basics ============ -->
+                <Border Style="{StaticResource EditorCard}">
+                    <StackPanel>
+                        <!-- Name -->
+                        <Label Content="_Name" Target="{Binding ElementName=NameBox}" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="NameBox" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                 MaxLength="200" AutomationProperties.Name="Name"
+                                 AutomationProperties.HelpText="The name you type in Windows Search" />
+                        <TextBlock Text="{Binding NameError}" Style="{StaticResource ErrorText}"
+                                   Visibility="{Binding NameError, Converter={StaticResource NotNullToVisibility}}" />
+                        <TextBlock Text="{Binding NameWarning}" Style="{StaticResource WarningText}"
+                                   Visibility="{Binding NameWarning, Converter={StaticResource NotNullToVisibility}}" />
+
+                        <!-- Type -->
+                        <Label Content="_Type" Target="{Binding ElementName=TypeBox}" Style="{StaticResource FieldLabel}" />
+                        <ListBox x:Name="TypeBox" ItemsSource="{Binding TypeChoices}"
+                                 SelectedValuePath="Value" SelectedValue="{Binding SelectedType}"
+                                 ItemContainerStyle="{StaticResource TypeChip}"
+                                 Background="Transparent" BorderThickness="0" Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="Type">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+
+                        <!-- Icon -->
+                        <TextBlock Text="Icon" Margin="0,8,0,6" />
+                        <WrapPanel VerticalAlignment="Center">
+                            <Button Command="{Binding ChooseIconFileCommand}" Margin="0,0,8,4" Padding="12,5,12,6"
+                                    ToolTip="An .ico, .png, .exe or .dll file" AutomationProperties.Name="Choose icon file">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xEB9F;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                                    <AccessText Text="Choose _icon file…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding ExtractIconCommand}" Margin="0,0,8,4" Padding="12,5,12,6"
+                                    ToolTip="Pick one of the icons inside a program or library"
+                                    AutomationProperties.Name="Extract icon from exe">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8FC;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                                    <AccessText Text="E_xtract from exe…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding ResetIconCommand}" Margin="0,0,8,4" Style="{StaticResource SubtleButton}"
+                                    IsEnabled="{Binding HasCustomIcon}" AutomationProperties.Name="Reset icon to default">
+                                <AccessText Text="_Reset to default" />
+                            </Button>
+                            <ProgressBar IsIndeterminate="True" Width="60" Height="4" VerticalAlignment="Center"
+                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                                         AutomationProperties.Name="Loading icon" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding IconError}" Style="{StaticResource ErrorText}"
+                                   Visibility="{Binding IconError, Converter={StaticResource NotNullToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ URL ============ -->
+                <Border Style="{StaticResource EditorCard}" Visibility="{Binding IsUrl, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Web address" Style="{StaticResource CardTitle}" />
+                        <Label Content="_URL" Target="{Binding ElementName=UrlBox}" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="UrlBox" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"
+                                 FontFamily="{StaticResource MonoFont}"
+                                 AutomationProperties.Name="URL"
+                                 AutomationProperties.HelpText="Any absolute URI: https:, mailto:, vscode: …" />
+                        <TextBlock Text="{Binding UrlError}" Style="{StaticResource ErrorText}"
+                                   Visibility="{Binding UrlError, Converter={StaticResource NotNullToVisibility}}" />
+
+                        <TextBlock Text="Browser" Margin="0,12,0,4" />
+                        <RadioButton GroupName="Browser" Margin="0,2"
+                                     IsChecked="{Binding UseCustomBrowser, Converter={StaticResource InverseBool}}"
+                                     AutomationProperties.Name="Default browser">
+                            <AccessText Text="_Default browser" />
+                        </RadioButton>
+                        <RadioButton GroupName="Browser" Margin="0,2" IsChecked="{Binding UseCustomBrowser}"
+                                     AutomationProperties.Name="Other browser">
+                            <AccessText Text="_Other browser:" />
+                        </RadioButton>
+                        <Grid Margin="0,4,0,0" IsEnabled="{Binding UseCustomBrowser}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding BrowserPath, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Browser program path" />
+                            <Button Grid.Column="1" Style="{StaticResource BrowseButton}" Command="{Binding BrowseBrowserCommand}"
+                                    AutomationProperties.Name="Browse for browser program">
+                                <AccessText Text="Bro_wse…" />
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="{Binding BrowserPathError}" Style="{StaticResource ErrorText}"
+                                   Visibility="{Binding BrowserPathError, Converter={StaticResource NotNullToVisibility}}" />
+                        <Label Content="Browser ar_guments" Target="{Binding ElementName=BrowserArgsBox}" Style="{StaticResource FieldLabel}"
+                               IsEnabled="{Binding UseCustomBrowser}" />
+                        <TextBox x:Name="BrowserArgsBox" Text="{Binding BrowserArguments, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding UseCustomBrowser}" AutomationProperties.Name="Browser arguments"
+                                 AutomationProperties.HelpText="Inserted before the URL, for example --new-window" />
+                        <TextBlock Style="{StaticResource SecondaryText}" Margin="0,4,0,0" FontSize="12"
+                                   Text="Only used with another browser. Inserted before the URL, for example --new-window." />
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ Application / File / Folder ============ -->
+                <Border Style="{StaticResource EditorCard}" Visibility="{Binding IsPathType, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="Target" Style="{StaticResource CardTitle}" />
+                        <Label Content="{Binding PathLabel}" Target="{Binding ElementName=PathBox}" Style="{StaticResource FieldLabel}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="PathBox" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}"
+                                     FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Path" />
+                            <Button Grid.Column="1" Style="{StaticResource BrowseButton}" Command="{Binding BrowsePathCommand}"
+                                    AutomationProperties.Name="Browse for path">
+                                <AccessText Text="_Browse…" />
+                            </Button>
+                        </Grid>
+                        <TextBlock Text="{Binding PathError}" Style="{StaticResource ErrorText}"
+                                   Visibility="{Binding PathError, Converter={StaticResource NotNullToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ Script ============ -->
+                <Border Style="{StaticResource EditorCard}" Visibility="{Binding IsScript, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <DockPanel Margin="0,12,0,0">
+                            <Button DockPanel.Dock="Right" Command="{Binding InsertTemplateCommand}" Padding="12,5,12,6"
+                                    AutomationProperties.Name="Insert from template"
+                                    ToolTip="Fill in the script and its settings from a built-in example">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8A5;" Style="{StaticResource GlyphText}" Margin="0,0,8,0"
+                                               Foreground="{DynamicResource BrandAccentBrush}" />
+                                    <AccessText Text="Insert _from template…" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="Script" Style="{StaticResource CardTitle}" Margin="0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <Label Content="S_hell" Target="{Binding ElementName=ShellBox}" Style="{StaticResource FieldLabel}" />
+                                <ComboBox x:Name="ShellBox" ItemsSource="{Binding ShellOptions}" DisplayMemberPath="Label"
+                                          SelectedValuePath="Value" SelectedValue="{Binding Shell}" AutomationProperties.Name="Shell"
+                                          HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Visibility="{Binding IsPowerShell, Converter={StaticResource BoolToVisibility}}">
+                                <Label Content="PowerShell _edition" Target="{Binding ElementName=EditionBox}" Style="{StaticResource FieldLabel}" />
+                                <ComboBox x:Name="EditionBox" ItemsSource="{Binding EditionOptions}" DisplayMemberPath="Label"
+                                          SelectedValuePath="Value" SelectedValue="{Binding PowerShellEdition}"
+                                          AutomationProperties.Name="PowerShell edition" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Label Content="S_cript" Target="{Binding ElementName=ScriptBox}" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="ScriptBox" Text="{Binding Content, UpdateSourceTrigger=PropertyChanged}"
+                                 AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                                 FontFamily="{StaticResource MonoFont}" FontSize="13" Padding="10,8"
+                                 MinHeight="180" MaxHeight="420"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                 SpellCheck.IsEnabled="False"
+                                 AutomationProperties.Name="Script content"
+                                 AutomationProperties.HelpText="{Binding ScriptHint}" />
+                        <TextBlock Style="{StaticResource SecondaryText}" Margin="0,6,0,0" FontSize="12">
+                            <Run Text="{Binding ScriptHint, Mode=OneWay}" /><Run Text=". Written exactly as typed. Ctrl+Tab moves to the next field." />
+                        </TextBlock>
+                        <TextBlock Text="{Binding ContentWarning}" Style="{StaticResource WarningText}"
+                                   Visibility="{Binding ContentWarning, Converter={StaticResource NotNullToVisibility}}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ============ Launch options (application, script; file/folder show only the path hint) ============ -->
+                <Border Style="{StaticResource EditorCard}">
+                    <Border.Visibility>
+                        <Binding Path="IsUrl" Converter="{StaticResource InverseBoolToVisibility}" />
+                    </Border.Visibility>
+                    <StackPanel>
+                        <TextBlock Text="Launch options" Style="{StaticResource CardTitle}"
+                                   Visibility="{Binding HasWindowStyle, Converter={StaticResource BoolToVisibility}}" />
+
+                        <!-- Arguments -->
+                        <StackPanel Visibility="{Binding HasArguments, Converter={StaticResource BoolToVisibility}}">
+                            <Label Content="_Arguments" Target="{Binding ElementName=ArgumentsBox}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="ArgumentsBox" Text="{Binding Arguments, UpdateSourceTrigger=PropertyChanged}"
+                                     FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Arguments"
+                                     AutomationProperties.HelpText="Fixed arguments, passed on every launch" />
+                        </StackPanel>
+
+                        <!-- Working directory -->
+                        <StackPanel Visibility="{Binding HasWorkingDirectory, Converter={StaticResource BoolToVisibility}}">
+                            <Label Content="_Working directory (optional)" Target="{Binding ElementName=WorkingDirBox}" Style="{StaticResource FieldLabel}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="WorkingDirBox" Text="{Binding WorkingDirectory, UpdateSourceTrigger=PropertyChanged}"
+                                         FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Working directory" />
+                                <Button Grid.Column="1" Style="{StaticResource BrowseButton}" Command="{Binding BrowseWorkingDirectoryCommand}"
+                                        AutomationProperties.Name="Browse for working directory">
+                                    <AccessText Text="Br_owse…" />
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Path hint -->
+                        <DockPanel Margin="0,10,0,0">
+                            <TextBlock Text="&#xE82F;" Style="{StaticResource GlyphText}" FontSize="13" Margin="0,1,8,0"
+                                       VerticalAlignment="Top" Foreground="{DynamicResource BrandAccentBrush}" />
+                            <TextBlock Style="{StaticResource SecondaryText}" FontSize="12" Text="{Binding PathHintText}" />
+                        </DockPanel>
+
+                        <!-- Environment -->
+                        <StackPanel Visibility="{Binding IsScript, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Environment variables" Margin="0,14,0,6" />
+                            <ItemsControl ItemsSource="{Binding Environment}" IsTabStop="False" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:EnvironmentVariableRow}">
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="3*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Text="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                                     FontFamily="{StaticResource MonoFont}"
+                                                     AutomationProperties.Name="Variable name" ToolTip="Name" />
+                                            <TextBlock Grid.Column="1" Text="=" Margin="8,0" VerticalAlignment="Center"
+                                                       FontFamily="{StaticResource MonoFont}" Style="{StaticResource SecondaryText}" />
+                                            <TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                     FontFamily="{StaticResource MonoFont}"
+                                                     AutomationProperties.Name="{Binding Key, StringFormat='Value of {0}'}" ToolTip="Value" />
+                                            <Button Grid.Column="3" Margin="6,0,0,0" Padding="8,6" Style="{StaticResource SubtleButton}"
+                                                    Command="{Binding DataContext.RemoveEnvironmentVariableCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" ToolTip="Remove"
+                                                    AutomationProperties.Name="{Binding Key, StringFormat='Remove variable {0}'}">
+                                                <TextBlock Text="&#xE74D;" Style="{StaticResource GlyphText}" Foreground="{DynamicResource DangerBrush}" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Command="{Binding AddEnvironmentVariableCommand}" HorizontalAlignment="Left" Padding="12,5,12,6"
+                                    AutomationProperties.Name="Add environment variable">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                                    <AccessText Text="Add _variable" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{Binding EnvironmentError}" Style="{StaticResource ErrorText}"
+                                       Visibility="{Binding EnvironmentError, Converter={StaticResource NotNullToVisibility}}" />
+                            <TextBlock Text="{Binding EnvironmentNoteText}" Style="{StaticResource SecondaryText}" FontSize="12" Margin="0,6,0,0" />
+                        </StackPanel>
+
+                        <!-- Window style / options -->
+                        <StackPanel Visibility="{Binding HasWindowStyle, Converter={StaticResource BoolToVisibility}}">
+                            <Label Content="Window st_yle" Target="{Binding ElementName=WindowStyleBox}" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="WindowStyleBox" ItemsSource="{Binding WindowStyleOptions}" DisplayMemberPath="Label"
+                                      SelectedValuePath="Value" SelectedValue="{Binding WindowStyle}"
+                                      HorizontalAlignment="Left" MinWidth="200" AutomationProperties.Name="Window style" />
+                        </StackPanel>
+                        <CheckBox Margin="0,14,0,0" IsChecked="{Binding KeepOpen}"
+                                  Visibility="{Binding IsScript, Converter={StaticResource BoolToVisibility}}"
+                                  AutomationProperties.Name="Keep window open after finish">
+                            <AccessText Text="_Keep window open after finish" />
+                        </CheckBox>
+                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding RunAsAdmin}"
+                                  Visibility="{Binding HasRunAsAdmin, Converter={StaticResource BoolToVisibility}}"
+                                  AutomationProperties.Name="Run as administrator">
+                            <AccessText Text="Run as ad_ministrator (Windows asks for permission on every launch)" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding LoadProfile}"
+                                  Visibility="{Binding IsPowerShell, Converter={StaticResource BoolToVisibility}}"
+                                  AutomationProperties.Name="Load PowerShell profile">
+                            <AccessText Text="_Load PowerShell profile" />
+                        </CheckBox>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Save / Cancel -->
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource LayerFillColorDefaultBrush}" Padding="24,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="{Binding SaveError}" Style="{StaticResource ErrorText}" Margin="0"
+                               Visibility="{Binding SaveError, Converter={StaticResource NotNullToVisibility}}"
+                               AutomationProperties.LiveSetting="Assertive" />
+                    <TextBlock Text="{Binding HiddenErrorsHint}" Style="{StaticResource SecondaryText}"
+                               Visibility="{Binding HiddenErrorsHint, Converter={StaticResource NotNullToVisibility}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Command="{Binding SaveCommand}" IsDefault="True" Style="{DynamicResource AccentButtonStyle}"
+                            MinWidth="104" Padding="14,6,14,6" AutomationProperties.Name="Save">
+                        <AccessText Text="_Save" />
+                    </Button>
+                    <Button Command="{Binding CancelCommand}" IsCancel="True" MinWidth="104" Padding="14,6,14,6" Margin="8,0,0,0"
+                            AutomationProperties.Name="Cancel">
+                        <AccessText Text="Cancel" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

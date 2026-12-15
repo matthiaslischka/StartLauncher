@@ -1,0 +1,13 @@
+---
+// Glyphs for the six shortcut types, drawn after the icons in the app's shortcut list
+// (globe, list, file, folder, console). Decorative: always aria-hidden.
+interface Props { type: 'url' | 'app' | 'file' | 'folder' | 'cmd' | 'ps' }
+const { type } = Astro.props;
+---
+<svg class="type-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  {type === 'url' && <><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5c-2.4-2.4-3.4-5.3-3.4-8.5s1-6.1 3.4-8.5z"/></>}
+  {type === 'app' && <><rect x="4" y="5" width="3" height="3" rx=".6"/><rect x="4" y="10.5" width="3" height="3" rx=".6"/><rect x="4" y="16" width="3" height="3" rx=".6"/><path d="M10 6.5h10M10 12h10M10 17.5h10"/></>}
+  {type === 'file' && <><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5"/></>}
+  {type === 'folder' && <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>}
+  {(type === 'cmd' || type === 'ps') && <><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7.5 10l2.5 2-2.5 2M12 14.5h4"/></>}
+</svg>

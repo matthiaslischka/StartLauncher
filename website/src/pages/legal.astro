@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+---
+<Base
+  page="legal.html"
+  title="Legal notice – Start Launcher"
+  description="Legal notice for Start Launcher: media owner and service provider Matthias Lischka, Zwettl, Austria. Information according to § 5 ECG and § 25 MedienG."
+  ogTitle="Start Launcher legal notice"
+  ogDescription="Media owner and service provider of Start Launcher and this website."
+>
+  <div class="container">
+    <div class="page-head">
+      <h1>Legal notice</h1>
+      <p class="lead">Information according to § 5 of the Austrian E-Commerce Act (ECG) and disclosure according to § 25 of the Austrian Media Act (MedienG).</p>
+    </div>
+
+    <div class="prose legal">
+      <section id="owner" aria-labelledby="owner-h">
+        <h2 id="owner-h">Media owner and service provider</h2>
+        <address>
+          Matthias Lischka<br>
+          Klosterstraße 5<br>
+          3910 Zwettl<br>
+          Austria
+        </address>
+        <p>
+          <strong>Email:</strong> <a href="mailto:mail@matthiaslischka.at">mail@matthiaslischka.at</a><br>
+          <strong>Phone:</strong> <a href="tel:+436769754171">+43 676 975 4171</a><br>
+          <strong>Website:</strong> <a href={site.authorUrl}>matthiaslischka.at</a>
+        </p>
+      </section>
+
+      <section id="business" aria-labelledby="business-h">
+        <h2 id="business-h">Business purpose</h2>
+        <p>
+          Software development<br>
+          Services in automated data processing and information technology
+        </p>
+        <p><strong>VAT ID:</strong> ATU74093189</p>
+      </section>
+
+      <section id="trade" aria-labelledby="trade-h">
+        <h2 id="trade-h">Trade law information</h2>
+        <p>
+          <strong>Member of:</strong> <a href="https://firmen.wko.at/matthias-florian-lischka/nieder%C3%B6sterreich/?firmaid=51c9514e-5760-4346-928d-9e9f3cfccbd3">Austrian Economic Chamber, Lower Austria</a><br>
+          <strong>Trade authority:</strong> Bezirkshauptmannschaft Zwettl<br>
+          <strong>Professional regulations:</strong> Austrian Trade Regulation Act (Gewerbeordnung, GewO), available at <a href="https://www.ris.bka.gv.at">www.ris.bka.gv.at</a>
+        </p>
+      </section>
+
+      <section id="editorial" aria-labelledby="editorial-h">
+        <h2 id="editorial-h">Editorial policy</h2>
+        <p>Information about Start Launcher, a Windows app by Matthias Lischka: features, documentation, downloads and licensing.</p>
+      </section>
+
+      <section id="links" aria-labelledby="links-h">
+        <h2 id="links-h">Liability for links</h2>
+        <p>This website contains links to external websites. Their operators are solely responsible for their content.</p>
+      </section>
+    </div>
+  </div>
+</Base>

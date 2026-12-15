@@ -1,0 +1,14 @@
+{
+  "name": "startlauncher-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro build && python tools/check_site.py"
+  },
+  "dependencies": {
+    "astro": "7.4.12"
+  }
+}

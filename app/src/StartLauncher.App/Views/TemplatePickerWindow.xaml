@@ -1,0 +1,131 @@
+<Window x:Class="StartLauncher.App.Views.TemplatePickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:t="clr-namespace:StartLauncher.Core.Templates;assembly=StartLauncher.Core"
+        Title="Script templates"
+        Width="900" Height="580" MinWidth="560" MinHeight="380"
+        ShowInTaskbar="False" UseLayoutRounding="True">
+    <Window.Resources>
+        <CollectionViewSource x:Key="Grouped">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Category" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </Window.Resources>
+
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*" MinWidth="220" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="3*" />
+        </Grid.ColumnDefinitions>
+
+        <Label Content="_Templates" Target="{Binding ElementName=TemplateList}" Padding="0,0,0,8" />
+        <ListBox x:Name="TemplateList" Grid.Row="1"
+                 ItemsSource="{Binding Source={StaticResource Grouped}}"
+                 SelectionChanged="TemplateList_SelectionChanged"
+                 MouseDoubleClick="TemplateList_MouseDoubleClick"
+                 AutomationProperties.Name="Templates">
+            <ListBox.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="4,10,0,4"
+                                       Style="{StaticResource SecondaryText}" />
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </ListBox.GroupStyle>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Row" CornerRadius="6" Padding="10,8" Margin="0,1,4,1" Background="Transparent">
+                                    <Grid>
+                                        <Border x:Name="Bar" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="-10,4,0,4"
+                                                Background="{DynamicResource BrandAccentBrush}" Visibility="Collapsed" />
+                                        <ContentPresenter />
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource BrandAccentTileBrush}" />
+                                        <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
+                                        <Setter TargetName="Row" Property="BorderThickness" Value="1" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type t:ScriptTemplate}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="Tile" Width="30" Height="30" CornerRadius="7" Margin="0,0,10,0" VerticalAlignment="Top"
+                                Background="{DynamicResource TypeCmdTileBrush}" TextElement.Foreground="{DynamicResource TypeCmdBrush}">
+                            <TextBlock Text="&#xE756;" Style="{StaticResource GlyphText}" FontSize="14"
+                                       Foreground="{Binding (TextElement.Foreground), ElementName=Tile}" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding ShellLabel}" Style="{StaticResource SecondaryText}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding ShellLabel}" Value="PowerShell">
+                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource TypePowerShellTileBrush}" />
+                            <Setter TargetName="Tile" Property="TextElement.Foreground" Value="{DynamicResource TypePowerShellBrush}" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Details of the selected template -->
+        <Grid Grid.Row="1" Grid.Column="2" x:Name="Details">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="1" Text="{Binding Description}" TextWrapping="Wrap" Margin="0,6,0,0" />
+            <TextBlock Grid.Row="2" x:Name="SettingsText" Style="{StaticResource SecondaryText}"
+                       TextWrapping="Wrap" Margin="0,8,0,8" FontSize="12" />
+            <TextBox Grid.Row="3" Text="{Binding Content, Mode=OneWay}" IsReadOnly="True"
+                     FontFamily="{StaticResource MonoFont}" FontSize="12" TextWrapping="NoWrap"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                     AutomationProperties.Name="Script preview" />
+        </Grid>
+
+        <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="UseButton" Click="Use_Click" IsDefault="True" Style="{DynamicResource AccentButtonStyle}"
+                    MinWidth="96" Padding="12,5,12,6" AutomationProperties.Name="Use template">
+                <AccessText Text="_Use template" />
+            </Button>
+            <Button IsCancel="True" MinWidth="96" Padding="12,5,12,6" Margin="8,0,0,0" AutomationProperties.Name="Cancel">
+                <AccessText Text="Cancel" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</Window>
