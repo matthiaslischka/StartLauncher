@@ -27,10 +27,40 @@ entry. That means:
 
 - 1 to 64 characters, and none of `\ / : * ? " < > |`. It must not end with a dot or a
   space, and Windows device names such as `CON` or `NUL` are not allowed.
-- Names must be unique, ignoring upper/lower case.
+- Names must be unique, ignoring upper/lower case. For a shortcut in a group, the Start
+  Menu name (name + group, see [Groups and order](#groups-and-order)) must be unique.
 - `STARTLAUNCHER` is reserved for the app itself.
 - If a name matches or overlaps an app that is already in your Start Menu, you get a
   warning: Windows Search may pick the other result. You can still save.
+
+## Groups and order
+
+The list shows your shortcuts in **your** order. New shortcuts are added at the end;
+**Duplicate** puts the copy right below the original.
+
+- **Reorder:** drag a shortcut or a group to a new place, or select it and press
+  <kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>Alt</kbd>+<kbd>↓</kbd>. Reordering is off while the
+  search box filters the list.
+- **Sort A–Z** (toolbar) sorts the whole list by name once, after asking. Right-click a group
+  header for "Sort this group A–Z".
+- **Groups:** click **New group**, then drag shortcuts onto the group's header. To take a
+  shortcut out, drag it outside the group, or right-click it and choose **Move to group ▸
+  (none)**. Groups cannot contain other groups.
+- **The group name is added to the Start Menu name.** `taskboard` in the group `oebb`
+  appears in the Start Menu as **`taskboard oebb`**. So several groups can each have a
+  `taskboard`: type `taskboard` to see them all, or `oebb` to see the whole group. The editor
+  shows the resulting Start Menu name at the top, and so does the tooltip on a shortcut's name.
+- Moving a shortcut into or out of a group, or renaming a group, renames its Start Menu
+  entries right away. A move that would give two shortcuts the same Start Menu name is
+  refused, and the message names both.
+- **Rename a group:** double-click its header, press <kbd>F2</kbd>, or right-click → Rename.
+- **Delete a group:** right-click → Delete group, or <kbd>Del</kbd> on the header. Its
+  shortcuts are kept and become ungrouped in the same place.
+- **Collapse or expand** a group with its arrow, <kbd>Space</kbd>, or <kbd>←</kbd>/<kbd>→</kbd>.
+  This is remembered on each PC separately.
+
+When you update from 2.1, your list starts out sorted A–Z, exactly as 2.1 showed it, and no
+Start Menu name changes.
 
 ## Shortcut types
 
@@ -128,7 +158,13 @@ Change…**, and pick the same synced folder. STARTLAUNCHER finds the existing l
 Settings, backups, generated files and your license stay on each PC and are not synced.
 
 If two PCs change the library at about the same time, STARTLAUNCHER merges by shortcut. When
-you both changed the same shortcut, your version is kept and you see a notice. Sync tools
+you both changed the same shortcut, your version is kept and you see a notice. The order and
+the groups are kept as one: if both PCs reordered or regrouped, the last save wins, also with a
+notice.
+
+**Mixed versions:** STARTLAUNCHER 2.2 saves the library in a newer format (because of groups).
+A PC that still runs 2.1 then opens it read-only and creates Start Menu entries without the
+group names until you update it. Sync tools
 sometimes create "conflicted copy" files; STARTLAUNCHER ignores them, so only
 `startlauncher.json` counts.
 
@@ -165,10 +201,13 @@ edit again. STARTLAUNCHER shows a banner when a new version is out; you can also
 ## Import and export
 
 - **Export…** saves all shortcuts, or only the selected ones, into a file with the same format
-  as the library, icons included. Use it to share shortcuts or to make your own backup.
-- **Import…** reads such a file. Shortcuts whose name already exists ask what to do:
+  as the library, icons included, together with their groups and order. With a group header
+  selected you can export just that group. Use it to share shortcuts or to make your own backup.
+- **Import…** reads such a file. Imported shortcuts keep their group: a group whose name you
+  already have merges into yours, new groups and ungrouped shortcuts are added at the end.
+  Shortcuts whose Start Menu name already exists ask what to do:
   **Skip**, **Rename** (adds `(2)`, `(3)`, …), or **Replace** (overwrites the existing
-  shortcut). Choose "Apply to all remaining conflicts" to answer once. Invalid entries are
+  shortcut, which keeps its name, place and group). Choose "Apply to all remaining conflicts" to answer once. Invalid entries are
   listed and skipped; the rest are imported.
 - Imported shortcuts are active immediately. **Only import files from people you trust**: a
   script shortcut runs whatever its script says when you launch it.

@@ -39,6 +39,16 @@ public sealed class FakeUi : IUiServices
     public void ShowMessage(string title, string message, MessageKind kind = MessageKind.Info, string? details = null)
         => Messages.Add((title, message, kind, details));
 
+    /// <summary>The answer AskText gives (null = cancel); the last validation error is kept in <see cref="LastTextError"/>.</summary>
+    public string? TextAnswer { get; set; }
+    public string? LastTextError { get; private set; }
+    public string? AskText(string title, string message, string label, string initial, Func<string, string?> validate, string okText)
+    {
+        Calls.Add("AskText:" + title);
+        if (TextAnswer is null) return null;
+        LastTextError = validate(TextAnswer);
+        return LastTextError is null ? TextAnswer : null;
+    }
     public string? PickOpenFile(string title, string filter, string? initialFile = null) => OpenFile;
     public string? PickSaveFile(string title, string filter, string defaultFileName) => SaveFile;
     public string? PickFolder(string title, string? initialFolder = null) => Folder;
@@ -92,7 +102,7 @@ public sealed class AppFixture : IDisposable
     {
         Settings.Save(new LocalSettings());
         var json = LibrarySerializer.Serialize(new ShortcutLibrary { Shortcuts = [Make.Url(urlShortcutName)] });
-        var text = System.Text.Encoding.UTF8.GetString(json).Replace("\"schemaVersion\": 1", $"\"schemaVersion\": {schemaVersion}");
+        var text = System.Text.Encoding.UTF8.GetString(json).Replace($"\"schemaVersion\": {ShortcutLibrary.CurrentSchemaVersion}", $"\"schemaVersion\": {schemaVersion}");
         Assert.Contains($"\"schemaVersion\": {schemaVersion}", text);
         File.WriteAllText(Paths.DefaultLibraryPath, text, new System.Text.UTF8Encoding(false));
     }

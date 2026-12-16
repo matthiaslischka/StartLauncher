@@ -3,14 +3,74 @@ using StartLauncher.Core.Model;
 
 namespace StartLauncher.App.ViewModels;
 
-/// <summary>One row of the main list (§10.1). Immutable: rebuilt whenever the library or markers change.</summary>
-public sealed class ShortcutItemViewModel
+/// <summary>A row of the main list: a shortcut or a group header (§10.1).</summary>
+public abstract class ListRowViewModel
 {
-    public ShortcutItemViewModel(Shortcut shortcut, IReadOnlyList<PlanWarning> warnings)
+    /// <summary>The shortcut id or the group id; used to keep the selection across rebuilds.</summary>
+    public abstract Guid Key { get; }
+    public abstract string AutomationName { get; }
+    /// <summary>How to work with the row (tooltip / screen-reader help).</summary>
+    public abstract string HelpText { get; }
+}
+
+/// <summary>A group header row (§6.7): chevron, name and count. Immutable: rebuilt with the list.</summary>
+public sealed class GroupRowViewModel : ListRowViewModel
+{
+    public GroupRowViewModel(Guid id, string name, int count, int disabledCount, bool isCollapsed)
+    {
+        Id = id;
+        Name = name;
+        Count = count;
+        DisabledCount = disabledCount;
+        IsCollapsed = isCollapsed;
+    }
+
+    public Guid Id { get; }
+    public override Guid Key => Id;
+    public string Name { get; }
+    public int Count { get; }
+    public int DisabledCount { get; }
+    public bool IsCollapsed { get; }
+    /// <summary>Segoe glyph: ChevronRight when collapsed, ChevronDown when expanded.</summary>
+    public string Chevron => IsCollapsed ? "\uE76C" : "\uE70D";
+    public string CountText => DisabledCount > 0 ? $"{Count} ({DisabledCount} disabled)" : Count.ToString();
+    /// <summary>Explains the naming rule right on the header; for an empty group, how to fill it.</summary>
+    public string HintText => Count == 0
+        ? "Empty: drag shortcuts here, or right-click a shortcut \u2192 Move to group"
+        : $"Start Menu: \u2039name\u203A {Name}";
+
+    public override string HelpText
+        => "Group. Drag shortcuts onto this header to add them. Edit or F2 or double-click renames; Space collapses; "
+           + "Delete removes the group and keeps its shortcuts. Right-click for more.";
+
+    public override string AutomationName
+        => $"Group {Name}, {(Count == 1 ? "1 shortcut" : $"{Count} shortcuts")}"
+           + (DisabledCount > 0 ? $", {DisabledCount} disabled" : "") + (IsCollapsed ? ", collapsed" : ", expanded");
+}
+
+/// <summary>One shortcut row of the main list (§10.1). Immutable: rebuilt whenever the library or markers change.</summary>
+public sealed class ShortcutItemViewModel : ListRowViewModel
+{
+    public ShortcutItemViewModel(Shortcut shortcut, IReadOnlyList<PlanWarning> warnings, string? groupName = null, Guid? groupId = null)
     {
         Shortcut = shortcut;
         Markers = BuildMarkers(shortcut, warnings);
+        GroupName = groupName;
+        GroupId = groupId;
     }
+
+    public override Guid Key => Id;
+
+    public override string HelpText
+        => "Drag to reorder or onto a group header. Alt+Up/Down moves. Move to group (toolbar or right-click) groups and ungroups.";
+
+    /// <summary>The group this shortcut is in, or null.</summary>
+    public string? GroupName { get; }
+    public Guid? GroupId { get; }
+    public bool IsGrouped => GroupId is not null;
+
+    /// <summary>The name in the Start Menu: "&lt;name&gt; &lt;group&gt;" for grouped shortcuts (§6.7).</summary>
+    public string StartMenuName => ShortcutLibrary.StartMenuName(Name, GroupName);
 
     /// <summary>A private copy of the library entry.</summary>
     public Shortcut Shortcut { get; }
@@ -42,14 +102,15 @@ public sealed class ShortcutItemViewModel
     public string MarkerText => string.Join("  ·  ", Markers);
 
     /// <summary>Screen-reader text for the row.</summary>
-    public string AutomationName
-        => $"{Name}, {TypeText}, {Target}{(Markers.Count > 0 ? ", " + string.Join(", ", Markers) : "")}";
+    public override string AutomationName
+        => $"{Name}{(IsGrouped ? $" in group {GroupName}" : "")}, {TypeText}, {Target}{(Markers.Count > 0 ? ", " + string.Join(", ", Markers) : "")}";
 
     public bool Matches(string? search)
     {
         if (string.IsNullOrWhiteSpace(search)) return true;
         var q = search.Trim();
         return Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || StartMenuName.Contains(q, StringComparison.OrdinalIgnoreCase)
             || Target.Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 

@@ -24,14 +24,16 @@ public static class PlanBuilder
         var usedLinkPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool needsDefaultUrlIcon = false;
 
+        var groups = library.GroupIndex();
         foreach (var shortcut in library.Shortcuts)
         {
             if (shortcut is null || !shortcut.Enabled || shortcut is UnsupportedShortcut)
                 continue;
 
-            var name = (shortcut.Name ?? "").Trim();
-            if (name.Length == 0)
+            if ((shortcut.Name ?? "").Trim().Length == 0)
                 continue; // never valid; nothing sensible to generate
+            // Grouped shortcuts carry the group name: "taskboard" in "oebb" → "taskboard oebb.lnk" (§6.7).
+            var name = ShortcutLibrary.StartMenuName(shortcut.Name!, groups.TryGetValue(shortcut.Id, out var g) ? g.Name : null);
 
             var linkPath = Path.Combine(paths.StartMenuOwnedDir, name + ".lnk");
             // Defensive: a valid library has unique names. If not, first one wins so regeneration stays idempotent.

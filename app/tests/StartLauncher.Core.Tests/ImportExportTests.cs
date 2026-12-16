@@ -122,7 +122,8 @@ public sealed class ImportExportTests : IDisposable
               { "id": "{{Guid.NewGuid()}}", "name": "Teleport", "type": "teleport", "enabled": true } ] }
             """;
         var session = ImportSession.FromBytes(Encoding.UTF8.GetBytes(json), store.GetSnapshot()!);
-        Assert.Equal(["NoPath", "CON", "Relative", "good", "Teleport"], session.InvalidEntries.Select(e => e.Name).ToArray());
+        // A v1 file is read in the order 2.1 showed it (A–Z), so "Good" wins over "good".
+        Assert.Equal(["NoPath", "CON", "good", "Relative", "Teleport"], session.InvalidEntries.Select(e => e.Name).ToArray());
         var outcome = session.Resolve(ConflictResolution.Skip);
         Assert.Equal(5, outcome.Invalid.Count);
         Assert.True(store.Save(outcome.Edit).Success);
@@ -132,7 +133,7 @@ public sealed class ImportExportTests : IDisposable
     [Fact]
     public void Newer_schema_import_is_rejected()
     {
-        var json = """{ "schemaVersion": 2, "shortcuts": [] }""";
+        var json = """{ "schemaVersion": 3, "shortcuts": [] }""";
         var ex = Assert.Throws<LibraryFormatException>(() => ImportSession.FromBytes(Encoding.UTF8.GetBytes(json), new ShortcutLibrary()));
         Assert.Equal("Update STARTLAUNCHER to import this file.", ex.Message);
     }

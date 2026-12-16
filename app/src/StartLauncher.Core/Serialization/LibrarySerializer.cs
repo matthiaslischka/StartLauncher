@@ -16,9 +16,35 @@ public static class LibrarySerializer
 {
     /// <summary>
     /// Migration steps for older libraries. <c>Migrations[i]</c> upgrades the root object from
-    /// version <c>i + 1</c> to <c>i + 2</c>. Version 1 is current, so the list is empty.
+    /// version <c>i + 1</c> to <c>i + 2</c>.
     /// </summary>
-    private static readonly Func<JsonObject, JsonObject>[] Migrations = [];
+    private static readonly Func<JsonObject, JsonObject>[] Migrations = [MigrateV1ToV2];
+
+    /// <summary>
+    /// v1 → v2: adds the layout (§6.7). Version 1 had no manual order and the app listed shortcuts by name,
+    /// so the initial layout is every shortcut, ungrouped, sorted A–Z the way the 2.1 list showed them.
+    /// </summary>
+    private static JsonObject MigrateV1ToV2(JsonObject root)
+    {
+        var entries = new List<(Guid Id, string Name)>();
+        if (root["shortcuts"] is JsonArray arr)
+        {
+            foreach (var item in arr)
+            {
+                if (item is not JsonObject o) continue;
+                if (o["id"] is not JsonValue idValue || !idValue.TryGetValue<string>(out var idText)
+                    || !Guid.TryParse(idText, out var id) || id == Guid.Empty) continue;
+                var name = o["name"] is JsonValue nv && nv.TryGetValue<string>(out var n) ? n : "";
+                entries.Add((id, name));
+            }
+        }
+        var layout = new JsonArray();
+        // OrderBy is stable: names that compare equal keep their file order.
+        foreach (var (id, _) in entries.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase))
+            layout.Add(new JsonObject { ["shortcut"] = id.ToString("D") });
+        root["layout"] = layout;
+        return root;
+    }
 
     private static readonly JsonWriterOptions WriterOptions = new()
     {
@@ -115,8 +141,21 @@ public static class LibrarySerializer
 
             foreach (var prop in root.EnumerateObject())
             {
-                if (prop.NameEquals("schemaVersion") || prop.NameEquals("shortcuts")) continue;
+                if (prop.NameEquals("schemaVersion") || prop.NameEquals("shortcuts") || prop.NameEquals("layout")) continue;
                 (lib.ExtensionData ??= new())[prop.Name] = prop.Value.Clone();
+            }
+
+            if (root.TryGetProperty("layout", out var layoutElement))
+            {
+                try
+                {
+                    lib.Layout = ReadLayout(layoutElement);
+                }
+                catch (LibraryFormatException) when (newer)
+                {
+                    // A newer app may have changed the layout's shape: show the shortcuts ungrouped.
+                    lib.Layout = new();
+                }
             }
 
             var ids = new HashSet<Guid>();
@@ -149,8 +188,53 @@ public static class LibrarySerializer
                 }
                 lib.Shortcuts.Add(s);
             }
+            lib.NormalizeLayout();
             return lib;
         }
+    }
+
+    /// <summary>
+    /// Reads the layout array (§6.7): <c>{"shortcut": id}</c> or <c>{"group": id, "name": …, "shortcuts": [id, …]}</c>.
+    /// Entries of an unknown shape are ignored; references to missing shortcuts are dropped by NormalizeLayout.
+    /// </summary>
+    private static List<LayoutNode> ReadLayout(JsonElement el)
+    {
+        if (el.ValueKind != JsonValueKind.Array) throw new LibraryFormatException("\"layout\" must be an array.");
+        var result = new List<LayoutNode>();
+        var index = 0;
+        foreach (var item in el.EnumerateArray())
+        {
+            index++;
+            if (item.ValueKind != JsonValueKind.Object)
+                throw new LibraryFormatException($"Layout entry #{index} must be a JSON object.");
+            if (item.TryGetProperty("shortcut", out var sid))
+            {
+                result.Add(new ShortcutNode(LayoutGuid(sid, $"Layout entry #{index}: \"shortcut\"")));
+            }
+            else if (item.TryGetProperty("group", out var gid))
+            {
+                var group = new GroupNode { Id = LayoutGuid(gid, $"Layout entry #{index}: \"group\"") };
+                if (!item.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String)
+                    throw new LibraryFormatException($"Layout entry #{index}: group \"name\" must be a string.");
+                group.Name = name.GetString()!;
+                if (item.TryGetProperty("shortcuts", out var members))
+                {
+                    if (members.ValueKind != JsonValueKind.Array)
+                        throw new LibraryFormatException($"Layout entry #{index}: group \"shortcuts\" must be an array.");
+                    foreach (var m in members.EnumerateArray())
+                        group.ShortcutIds.Add(LayoutGuid(m, $"Layout entry #{index}: a group member"));
+                }
+                result.Add(group);
+            }
+        }
+        return result;
+    }
+
+    private static Guid LayoutGuid(JsonElement el, string what)
+    {
+        if (el.ValueKind != JsonValueKind.String || !Guid.TryParse(el.GetString(), out var g) || g == Guid.Empty)
+            throw new LibraryFormatException($"{what} must be a GUID string.");
+        return g;
     }
 
     private static string? TryGetString(JsonElement el, string name)
@@ -406,10 +490,11 @@ public static class LibrarySerializer
             w.WriteStartArray("shortcuts");
             foreach (var s in library.Shortcuts) WriteShortcut(w, s);
             w.WriteEndArray();
+            WriteLayout(w, library);
             if (library.ExtensionData is { } ext)
                 foreach (var (k, v) in ext)
                 {
-                    if (k is "schemaVersion" or "shortcuts") continue;
+                    if (k is "schemaVersion" or "shortcuts" or "layout") continue;
                     w.WritePropertyName(k);
                     v.WriteTo(w);
                 }
@@ -417,6 +502,33 @@ public static class LibrarySerializer
         }
         ms.WriteByte((byte)'\n');
         return ms.ToArray();
+    }
+
+    private static void WriteLayout(Utf8JsonWriter w, ShortcutLibrary library)
+    {
+        // Normalize a copy of the layout only; the caller's library is not changed.
+        var view = new ShortcutLibrary { Shortcuts = library.Shortcuts, Layout = library.Layout.Select(n => n.Clone()).ToList() };
+        view.NormalizeLayout();
+        w.WriteStartArray("layout");
+        foreach (var node in view.Layout)
+        {
+            w.WriteStartObject();
+            switch (node)
+            {
+                case ShortcutNode sn:
+                    w.WriteString("shortcut", sn.ShortcutId.ToString("D"));
+                    break;
+                case GroupNode g:
+                    w.WriteString("group", g.Id.ToString("D"));
+                    w.WriteString("name", g.Name);
+                    w.WriteStartArray("shortcuts");
+                    foreach (var id in g.ShortcutIds) w.WriteStringValue(id.ToString("D"));
+                    w.WriteEndArray();
+                    break;
+            }
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
     }
 
     /// <summary>Serializes one shortcut as a JSON object (same format as inside the library).</summary>

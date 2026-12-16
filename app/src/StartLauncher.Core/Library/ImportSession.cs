@@ -9,7 +9,7 @@ public enum ConflictResolution { Skip, Rename, Replace }
 /// <param name="ApplyToAll">Use this resolution for all remaining conflicts without asking again.</param>
 public sealed record ConflictDecision(ConflictResolution Resolution, bool ApplyToAll = false);
 
-/// <summary>An incoming shortcut whose name already exists in the library (case-insensitive).</summary>
+/// <summary>An incoming shortcut whose Start Menu name already exists in the library (case-insensitive).</summary>
 /// <param name="Incoming">The shortcut from the import file.</param>
 /// <param name="Existing">The library shortcut with the same name.</param>
 /// <param name="RenameTo">The name "Rename" would give it: the first free "Name (2)", "Name (3)", ….</param>
@@ -45,6 +45,8 @@ public sealed class ImportSession
 
     private readonly ShortcutLibrary _target;
     private readonly List<Shortcut> _candidates = [];
+    /// <summary>The group each candidate came from in the import file (null = ungrouped), by candidate.</summary>
+    private readonly Dictionary<Shortcut, string?> _groups = new(ReferenceEqualityComparer.Instance);
     private readonly List<InvalidImportEntry> _invalid = [];
 
     private ImportSession(ShortcutLibrary source, IEnumerable<ShortcutReadError> readErrors, ShortcutLibrary target)
@@ -53,7 +55,9 @@ public sealed class ImportSession
         foreach (var e in readErrors) _invalid.Add(new InvalidImportEntry(e.Name ?? $"Entry #{e.Index + 1}", e.Message));
 
         var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var raw in source.Shortcuts)
+        var sourceGroups = source.GroupIndex();
+        foreach (var raw in source.OrderedIds().Select(id => source.Shortcuts.First(x => x.Id == id))
+                     .Concat(source.Shortcuts.Where(x => x.Id == Guid.Empty)))
         {
             if (raw is UnsupportedShortcut u)
             {
@@ -69,7 +73,10 @@ public sealed class ImportSession
                 _invalid.Add(new InvalidImportEntry(s.Name, string.Join(" ", validation.Errors.Select(e => e.Message))));
                 continue;
             }
-            if (!seenNames.Add(s.Name))
+            var group = sourceGroups.TryGetValue(raw.Id, out var g) && ShortcutValidator.GetGroupNameFormatError(g.Name) is null
+                ? ShortcutValidator.NormalizeName(g.Name)
+                : null;
+            if (!seenNames.Add(ShortcutLibrary.StartMenuName(s.Name, group)))
             {
                 _invalid.Add(new InvalidImportEntry(s.Name, "The import file contains this name more than once."));
                 continue;
@@ -78,6 +85,7 @@ public sealed class ImportSession
             var sameId = target.Shortcuts.FirstOrDefault(x => x.Id == s.Id);
             if (sameId is not null && !ShortcutValidator.NamesEqual(sameId.Name, s.Name)) s.Id = Guid.NewGuid();
             _candidates.Add(s);
+            _groups[s] = group;
         }
     }
 
@@ -102,17 +110,25 @@ public sealed class ImportSession
         return new ImportSession(source, [], target);
     }
 
-    /// <summary>Valid incoming shortcuts (after id fix-ups), in file order.</summary>
+    /// <summary>Valid incoming shortcuts (after id fix-ups), in the file's display order.</summary>
     public IReadOnlyList<Shortcut> Candidates => _candidates;
+
+    /// <summary>The group a candidate goes into (null = ungrouped).</summary>
+    public string? GroupOf(Shortcut candidate) => _groups.TryGetValue(candidate, out var g) ? g : null;
 
     /// <summary>Entries that will be skipped, with reasons.</summary>
     public IReadOnlyList<InvalidImportEntry> InvalidEntries => _invalid;
 
     /// <summary>Number of name conflicts the resolver will be asked about.</summary>
-    public int ConflictCount => _candidates.Count(c => FindExisting(c) is not null);
+    public int ConflictCount => _candidates.Count(c => FindExisting(c, GroupOf(c)) is not null);
 
-    private Shortcut? FindExisting(Shortcut incoming)
-        => _target.Shortcuts.FirstOrDefault(x => ShortcutValidator.NamesEqual(x.Name, incoming.Name));
+    /// <summary>The library shortcut with the same Start Menu name as the incoming one in its group.</summary>
+    private Shortcut? FindExisting(Shortcut incoming, string? group)
+    {
+        var full = ShortcutLibrary.StartMenuName(incoming.Name, group);
+        return _target.Shortcuts.FirstOrDefault(x => x is not UnsupportedShortcut
+                                                     && ShortcutValidator.NamesEqual(_target.StartMenuNameOf(x), full));
+    }
 
     /// <summary>Resolves every conflict the same way.</summary>
     public ImportOutcome Resolve(ConflictResolution forAll) => Resolve(_ => new ConflictDecision(forAll, true));
@@ -125,12 +141,13 @@ public sealed class ImportSession
     {
         var adds = new List<Shortcut>();
         var replaces = new List<Shortcut>();
+        var addGroups = new Dictionary<Guid, string>();
         int renamed = 0, skipped = 0;
 
         var usedIds = _target.Shortcuts.Select(s => s.Id).ToHashSet();
         var takenNames = new HashSet<string>(
-            _target.Shortcuts.Select(s => ShortcutValidator.NormalizeName(s.Name))
-                .Concat(_candidates.Select(c => c.Name)),
+            _target.Shortcuts.Select(s => ShortcutValidator.NormalizeName(_target.StartMenuNameOf(s)))
+                .Concat(_candidates.Select(c => ShortcutLibrary.StartMenuName(c.Name, GroupOf(c)))),
             StringComparer.OrdinalIgnoreCase);
 
         var total = ConflictCount;
@@ -140,14 +157,15 @@ public sealed class ImportSession
         foreach (var candidate in _candidates)
         {
             var s = candidate.Clone();
-            var existing = FindExisting(s);
+            var group = GroupOf(candidate);
+            var existing = FindExisting(s, group);
             if (existing is null)
             {
-                AddWithFreeId(s);
+                AddWithFreeId(s, group);
                 continue;
             }
 
-            var renameTo = FreeName(s.Name, takenNames);
+            var renameTo = FreeName(s.Name, group, takenNames);
             number++;
             var decision = sticky ?? decide(new ImportConflict(s.Clone(), existing.Clone(), renameTo, number, total));
             if (decision.ApplyToAll) sticky = decision;
@@ -159,22 +177,24 @@ public sealed class ImportSession
                     break;
                 case ConflictResolution.Rename:
                     s.Name = renameTo;
-                    takenNames.Add(renameTo);
-                    AddWithFreeId(s);
+                    takenNames.Add(ShortcutLibrary.StartMenuName(renameTo, group));
+                    AddWithFreeId(s, group);
                     renamed++;
                     break;
                 case ConflictResolution.Replace:
+                    // The replaced shortcut keeps its id, name, position and group, so its Start Menu entry stays.
                     s.Id = existing.Id;
+                    s.Name = existing.Name;
                     replaces.Add(s);
                     break;
             }
         }
 
         return new ImportOutcome(
-            new LibraryEdit.ImportBatch(adds, replaces),
+            new LibraryEdit.ImportBatch(adds, replaces, addGroups),
             Added: adds.Count - renamed, Renamed: renamed, Replaced: replaces.Count, Skipped: skipped, Invalid: _invalid);
 
-        void AddWithFreeId(Shortcut s)
+        void AddWithFreeId(Shortcut s, string? group)
         {
             if (!usedIds.Add(s.Id))
             {
@@ -182,6 +202,17 @@ public sealed class ImportSession
                 usedIds.Add(s.Id);
             }
             adds.Add(s);
+            if (group is not null) addGroups[s.Id] = group;
+        }
+    }
+
+    /// <summary>The first "Name (2)", "Name (3)", … whose Start Menu name in <paramref name="group"/> is free.</summary>
+    private static string FreeName(string name, string? group, IReadOnlySet<string> takenStartMenuNames)
+    {
+        for (var n = 2; ; n++)
+        {
+            var candidate = ShortcutFactory.Fit(ShortcutValidator.NormalizeName(name), $" ({n})");
+            if (!takenStartMenuNames.Contains(ShortcutLibrary.StartMenuName(candidate, group))) return candidate;
         }
     }
 

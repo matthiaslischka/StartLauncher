@@ -27,6 +27,7 @@ import { site } from '../site.config';
           <li><a href="#templates">Templates</a></li>
           <li><a href="#paths">Paths and variables</a></li>
           <li><a href="#icons">Icons</a></li>
+          <li><a href="#groups">Groups and order</a></li>
           <li><a href="#managing">Enable, disable, bulk actions</a></li>
           <li><a href="#keyboard">Keyboard shortcuts</a></li>
           <li><a href="#import-export">Import and export</a></li>
@@ -242,13 +243,29 @@ git status</code></pre>
           <p>To use your own, open the editor and choose <strong>Choose icon file…</strong> (<code>.ico</code> or <code>.png</code>) or <strong>Extract from exe…</strong> (<code>.exe</code> or <code>.dll</code>; pick one if the file contains several). <strong>Reset to default</strong> removes the custom icon. Custom icons are stored inside the library file, so they sync with it.</p>
         </section>
 
+        <section id="groups" aria-labelledby="groups-h">
+          <h2 id="groups-h">Groups and order</h2>
+          <p>The list shows your shortcuts in your own order. New shortcuts are added at the end; <strong>Duplicate</strong> puts the copy right below the original.</p>
+          <ul>
+            <li><strong>Reorder</strong>: drag a shortcut or a group to a new place, or select it and press <kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>Alt</kbd>+<kbd>↓</kbd>. Reordering is off while the search box filters the list.</li>
+            <li><strong>Groups</strong>: click <strong>New group</strong>, then drag shortcuts onto the group’s header. To take one out, drag it outside the group or right-click it and choose <strong>Move to group ▸ (none)</strong>. Groups can’t contain other groups.</li>
+            <li><strong>Sort A–Z</strong> (toolbar) sorts the whole list once, after asking. Right-click a group header for “Sort this group A–Z”.</li>
+            <li>Rename a group with a double-click on its header or <kbd>F2</kbd>. Deleting a group keeps its shortcuts, ungrouped, in the same place. Collapse or expand a group with its arrow, <kbd>Space</kbd> or <kbd>←</kbd>/<kbd>→</kbd>; each PC remembers this separately.</li>
+          </ul>
+          <div class="callout">
+            <strong>The group name is part of the Start Menu name</strong>
+            <p><code>taskboard</code> in the group <code>oebb</code> appears in the Start Menu as <strong>taskboard oebb</strong>. Several groups can each have a <code>taskboard</code>: type <code>taskboard</code> to see them all, or <code>oebb</code> to see the whole group. Moving a shortcut into or out of a group, or renaming a group, renames its Start Menu entries right away. A move that would give two shortcuts the same Start Menu name is refused.</p>
+          </div>
+          <p>Upgrading from 2.1 keeps your list sorted A–Z as before, and no Start Menu name changes. Start Launcher 2.2 saves the library in a newer format, so a PC that still runs 2.1 opens a synced library read-only until it is updated.</p>
+        </section>
+
         <section id="managing" aria-labelledby="managing-h">
           <h2 id="managing-h">Enable, disable and bulk actions</h2>
           <ul>
             <li><strong>Enable/Disable</strong>: a disabled shortcut stays in your library but has no Start Menu entry. Use the switch in the row, the toolbar button or <kbd>Space</kbd>.</li>
             <li><strong>Duplicate</strong> creates a copy named “Name (copy)”, “Name (copy 2)” and so on.</li>
             <li><strong>Delete</strong> (<kbd>Del</kbd>) asks for confirmation, then removes the shortcut and its Start Menu entry.</li>
-            <li><strong>Search</strong> (<kbd>Ctrl</kbd>+<kbd>F</kbd>) filters by name and target.</li>
+            <li><strong>Search</strong> (<kbd>Ctrl</kbd>+<kbd>F</kbd>) filters by name, group and target.</li>
           </ul>
           <h3>Several shortcuts at once</h3>
           <p>Select several rows with <kbd>Ctrl</kbd>+click or <kbd>Shift</kbd>+click. <strong>Delete</strong>, <strong>Enable</strong> and <strong>Disable</strong> then apply to all selected shortcuts as one change. If the selection mixes enabled and disabled shortcuts, the button enables all of them. <strong>Export…</strong> can also export just the selection.</p>
@@ -273,7 +290,10 @@ git status</code></pre>
               <tr><td><kbd>Enter</kbd> / double-click</td><td>Edit the selected shortcut</td></tr>
               <tr><td><kbd>F5</kbd></td><td>Test the selected shortcut</td></tr>
               <tr><td><kbd>Space</kbd> (in the list)</td><td>Enable or disable the selected shortcuts</td></tr>
-              <tr><td><kbd>Del</kbd> (in the list)</td><td>Delete the selected shortcuts</td></tr>
+              <tr><td><kbd>Del</kbd> (in the list)</td><td>Delete the selected shortcuts (on a group header: delete the group, keeping its shortcuts)</td></tr>
+              <tr><td><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>Alt</kbd>+<kbd>↓</kbd></td><td>Move the selected shortcut or group up or down, into and out of groups</td></tr>
+              <tr><td><kbd>F2</kbd></td><td>Rename the selected group (on a shortcut: edit it)</td></tr>
+              <tr><td><kbd>Space</kbd>, <kbd>←</kbd>/<kbd>→</kbd> (on a group header)</td><td>Collapse or expand the group</td></tr>
               <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Settings</td></tr>
               <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> (script editor)</td><td>Next field (<kbd>Tab</kbd> inserts a tab)</td></tr>
               <tr><td><kbd>Alt</kbd>+underlined letter</td><td>Access keys on buttons</td></tr>
@@ -286,8 +306,8 @@ git status</code></pre>
           <h2 id="ie-h">Import and export</h2>
           <p>Exports use the same format as the library, so any library file can be imported too.</p>
           <ul>
-            <li><strong>Export…</strong> saves all shortcuts or only the selected ones, icons included, into a file name you choose. Use it to share shortcuts or keep your own backup.</li>
-            <li><strong>Import…</strong> reads such a file. For each name that already exists you choose <strong>Skip</strong>, <strong>Rename</strong> (adds “(2)”, “(3)”, …) or <strong>Replace</strong> (overwrites the existing shortcut). Tick “Apply to all remaining conflicts” to answer once. Invalid entries are listed and skipped; the rest are imported.</li>
+            <li><strong>Export…</strong> saves all shortcuts or only the selected ones, icons included, with their groups and order, into a file name you choose. With a group header selected you can export just that group. Use it to share shortcuts or keep your own backup.</li>
+            <li><strong>Import…</strong> reads such a file. Imported shortcuts keep their group: a group whose name you already have merges into yours; new groups and ungrouped shortcuts are added at the end. For each Start Menu name that already exists you choose <strong>Skip</strong>, <strong>Rename</strong> (adds “(2)”, “(3)”, …) or <strong>Replace</strong> (overwrites the existing shortcut). Tick “Apply to all remaining conflicts” to answer once. Invalid entries are listed and skipped; the rest are imported.</li>
             <li>Imported shortcuts keep their enabled state and are active immediately. There is no review step.</li>
             <li>A file from a newer Start Launcher is rejected with “Update STARTLAUNCHER to import this file”.</li>
           </ul>

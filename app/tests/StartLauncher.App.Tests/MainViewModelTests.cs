@@ -13,14 +13,15 @@ public sealed class MainViewModelTests : IDisposable
     public void Dispose() => _f.Dispose();
 
     [Fact]
-    public async Task Startup_loads_sorted_list_and_regenerates()
+    public async Task Startup_loads_list_in_library_order_and_regenerates()
     {
         _f.Seed(Make.Url("zeta"), Make.Url("Alpha"), Make.Folder("Missing", @"C:\does\not\exist-sl"));
 
         var vm = await _f.StartAsync();
 
         Assert.Equal(MainViewState.Ready, vm.State);
-        Assert.Equal(new[] { "Alpha", "Missing", "zeta" }, vm.Items.Select(i => i.Name));
+        // Manual order (§6.7): the library's order, not sorted by name.
+        Assert.Equal(new[] { "zeta", "Alpha", "Missing" }, vm.Items.Select(i => i.Name));
         Assert.True(File.Exists(_f.LinkPath("Alpha")));
         Assert.True(File.Exists(_f.LinkPath("zeta")));
         Assert.Contains("⚠ path not found", vm.Items.Single(i => i.Name == "Missing").Markers);

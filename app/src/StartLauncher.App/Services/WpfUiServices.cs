@@ -45,6 +45,12 @@ public sealed class WpfUiServices : IUiServices
         return dialog.ShowDialog() == true ? dialog.ChosenIndex : null;
     }
 
+    public string? AskText(string title, string message, string label, string initial, Func<string, string?> validate, string okText)
+    {
+        var dialog = Prepare(new TextInputWindow(title, message, label, initial, validate, okText));
+        return dialog.ShowDialog() == true ? dialog.Value : null;
+    }
+
     public void ShowMessage(string title, string message, MessageKind kind = MessageKind.Info, string? details = null)
     {
         var dialog = Prepare(new ChoiceWindow(title, message, details, new[] { "OK" }, 0, null, kind));

@@ -21,6 +21,12 @@ public interface IUiServices
 
     void ShowMessage(string title, string message, MessageKind kind = MessageKind.Info, string? details = null);
 
+    /// <summary>
+    /// Asks for one line of text. <paramref name="validate"/> returns an error message (shown live, OK disabled) or null.
+    /// Returns the text, or null if cancelled.
+    /// </summary>
+    string? AskText(string title, string message, string label, string initial, Func<string, string?> validate, string okText);
+
     /// <param name="filter">WPF file dialog filter, e.g. "Programs (*.exe)|*.exe".</param>
     string? PickOpenFile(string title, string filter, string? initialFile = null);
 

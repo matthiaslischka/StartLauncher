@@ -210,7 +210,7 @@ public sealed class LibraryStore
 
             var notices = new List<string>();
             var errors = new List<string>();
-            ApplyEdit(target, edit, merged ? _base : null, notices, errors);
+            ApplyEditChecked(target, edit, merged ? _base : null, notices, errors);
             if (errors.Count > 0)
                 return new LibrarySaveResult(SaveStatus.ValidationFailed, null, notices, errors, merged);
 
@@ -236,6 +236,22 @@ public sealed class LibraryStore
     private static LibrarySaveResult Failed(SaveStatus status, string error) => new(status, null, [], [error], false);
 
     /// <summary>
+    /// <see cref="ApplyEdit"/>, then normalizes the layout and rejects the edit if it introduced a layout problem
+    /// (a Start Menu name or group name clash, §6.7). Problems that existed before are tolerated.
+    /// </summary>
+    internal static void ApplyEditChecked(
+        ShortcutLibrary target, LibraryEdit edit, ShortcutLibrary? mergeBase, List<string> notices, List<string> errors)
+    {
+        target.NormalizeLayout();
+        var before = ShortcutValidator.FindLayoutProblems(target).Select(p => p.Key).ToHashSet();
+        ApplyEdit(target, edit, mergeBase, notices, errors);
+        target.NormalizeLayout();
+        if (errors.Count > 0) return;
+        foreach (var (key, message) in ShortcutValidator.FindLayoutProblems(target))
+            if (!before.Contains(key)) errors.Add(message);
+    }
+
+    /// <summary>
     /// Applies <paramref name="edit"/> to <paramref name="target"/> by id. <paramref name="mergeBase"/> is the
     /// previously loaded library when the file changed on disk (used for the "also changed" notice).
     /// </summary>
@@ -245,7 +261,20 @@ public sealed class LibraryStore
         switch (edit)
         {
             case LibraryEdit.Create c:
-                ApplyCreate(target, c.Shortcut, errors);
+                if (ApplyCreate(target, c.Shortcut, errors, c.After is { } after ? target.GroupOf(after)?.Name : null) is { } created)
+                    PlaceAfter(target, created.Id, c.After);
+                break;
+            case LibraryEdit.SetLayout l:
+                if (mergeBase is not null)
+                {
+                    var disk = target.DeepClone();
+                    var baseCopy = mergeBase.DeepClone();
+                    disk.NormalizeLayout();
+                    baseCopy.NormalizeLayout();
+                    if (!ShortcutLibrary.LayoutEquals(disk.Layout, baseCopy.Layout))
+                        notices.Add("The order or groups were also changed on another device; your order was kept.");
+                }
+                target.Layout = l.Layout.Select(n => n.Clone()).ToList();
                 break;
             case LibraryEdit.Update u:
                 ApplyUpdate(target, u.Shortcut, mergeBase, notices, errors);
@@ -255,7 +284,23 @@ public sealed class LibraryStore
                 break;
             case LibraryEdit.ImportBatch b:
                 foreach (var s in b.Replaces) ApplyUpdate(target, s, mergeBase, notices, errors);
-                foreach (var s in b.Adds) ApplyCreate(target, s, errors);
+                foreach (var s in b.Adds)
+                {
+                    string? groupName = null;
+                    if (b.AddGroups is not null && b.AddGroups.TryGetValue(s.Id, out var g)
+                        && ShortcutValidator.GetGroupNameFormatError(g) is null)
+                        groupName = ShortcutValidator.NormalizeName(g);
+                    var existingGroup = groupName is null ? null
+                        : target.Groups.FirstOrDefault(x => ShortcutValidator.NamesEqual(x.Name, groupName));
+                    if (ApplyCreate(target, s, errors, existingGroup?.Name ?? groupName) is not { } added) continue;
+                    if (groupName is null) continue; // NormalizeLayout appends it to the end of the top level
+                    if (existingGroup is null)
+                    {
+                        existingGroup = new GroupNode { Id = Guid.NewGuid(), Name = groupName };
+                        target.Layout.Add(existingGroup);
+                    }
+                    existingGroup.ShortcutIds.Add(added.Id);
+                }
                 break;
             case LibraryEdit.Batch batch:
                 foreach (var part in batch.Edits)
@@ -287,24 +332,46 @@ public sealed class LibraryStore
         return s;
     }
 
-    private static bool Validate(ShortcutLibrary target, Shortcut s, List<string> errors)
+    private static bool Validate(ShortcutLibrary target, Shortcut s, string? groupName, List<string> errors)
     {
-        var result = ShortcutValidator.Validate(s, target.Shortcuts);
+        var result = ShortcutValidator.Validate(s, target, groupName);
         foreach (var e in result.Errors)
             errors.Add(s.Name.Length > 0 ? $"'{s.Name}': {e.Message}" : e.Message);
         return result.IsValid;
     }
 
-    private static void ApplyCreate(ShortcutLibrary target, Shortcut incoming, List<string> errors)
+    /// <summary>Adds the shortcut (validated as a member of <paramref name="groupName"/>). Returns it, or null on error.</summary>
+    private static Shortcut? ApplyCreate(ShortcutLibrary target, Shortcut incoming, List<string> errors, string? groupName)
     {
         var s = Prepare(incoming, errors);
-        if (s is null) return;
+        if (s is null) return null;
         if (target.Shortcuts.Any(x => x.Id == s.Id))
         {
             errors.Add($"'{s.Name}': a shortcut with the same id already exists.");
+            return null;
+        }
+        if (!Validate(target, s, groupName, errors)) return null;
+        target.Shortcuts.Add(s);
+        return s;
+    }
+
+    /// <summary>Puts <paramref name="id"/> right after <paramref name="after"/> (same group); otherwise at the end.</summary>
+    private static void PlaceAfter(ShortcutLibrary target, Guid id, Guid? after)
+    {
+        target.NormalizeLayout(); // the new id is now the last top-level node
+        if (after is not { } anchor || anchor == id) return;
+        var node = target.Layout.OfType<ShortcutNode>().LastOrDefault(n => n.ShortcutId == id);
+        if (node is null) return;
+        if (target.GroupOf(anchor) is { } group)
+        {
+            target.Layout.Remove(node);
+            group.ShortcutIds.Insert(group.ShortcutIds.IndexOf(anchor) + 1, id);
             return;
         }
-        if (Validate(target, s, errors)) target.Shortcuts.Add(s);
+        var index = target.Layout.FindIndex(n => n is ShortcutNode sn && sn.ShortcutId == anchor);
+        if (index < 0) return;
+        target.Layout.Remove(node);
+        target.Layout.Insert(index + 1, node);
     }
 
     private static void ApplyUpdate(
@@ -312,7 +379,7 @@ public sealed class LibraryStore
     {
         var s = Prepare(incoming, errors);
         if (s is null) return;
-        if (!Validate(target, s, errors)) return;
+        if (!Validate(target, s, target.GroupOf(s.Id)?.Name, errors)) return;
 
         var index = target.Shortcuts.FindIndex(x => x.Id == s.Id);
         var baseCopy = mergeBase?.Shortcuts.FirstOrDefault(x => x.Id == s.Id);

@@ -134,6 +134,7 @@ The app's own Start Menu entry is created by the installer as `...\Start Menu\Pr
 ```
 - `libraryPath`: absolute path to the library file. If it is missing or null, use the default `%LOCALAPPDATA%\STARTLAUNCHER\startlauncher.json`.
 - `theme`: `system` | `light` | `dark`.
+- `checkForUpdates` (§10.6) and `collapsedGroups`: ids of the groups collapsed in the main list on this machine (§6.7). Collapsing is a view preference and is never synced.
 - Nothing else. There are deliberately **no default values for shortcuts** (§13, D14).
 
 ## 6. The library: `startlauncher.json`
@@ -145,11 +146,13 @@ The app's own Start Menu entry is created by the installer as `...\Start Menu\Pr
 - The library contains no machine-specific state.
 - **Every shortcut stores every field explicitly.** The UI fills in sensible initial values when a shortcut is created, but they are written out, never inherited.
 
-### 6.2 Schema (version 1)
+### 6.2 Schema (version 2)
+
+Version 2 adds the root `layout` array (§6.7); the shortcut fields are unchanged from version 1. The example omits the layout (on load, shortcuts the layout does not mention are listed in `shortcuts` order).
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "shortcuts": [
     {
       "id": "6f1c2a0e-4b7d-4a52-9d4e-0c1f9a7b3e21",
@@ -261,6 +264,30 @@ Paths and working directories may contain `%ENV%` variables. They are **expanded
   - Unknown properties on the root and on each shortcut are captured with `[JsonExtensionData]` and written back unchanged.
   - Shortcuts with an unknown `type` are kept as raw `JsonElement`, written back unchanged, skipped for generation, and shown in the list as "unsupported type".
   - Implementation hint: deserialize `shortcuts` as `JsonElement[]` and map each one manually by `type`, rather than using built-in polymorphism that throws on unknown discriminators.
+
+### 6.7 Layout: manual order and groups (since 2.2, schema version 2)
+
+The root property `layout` defines the order of the main list and the groups:
+
+```json
+"layout": [
+  { "shortcut": "6f1c2a0e-4b7d-4a52-9d4e-0c1f9a7b3e21" },
+  { "group": "0b9e…", "name": "oebb", "shortcuts": ["a1…", "b2…"] },
+  { "shortcut": "c3…" }
+]
+```
+
+- Top-level entries are ungrouped shortcuts and groups, mixed freely. Groups are **one level** deep.
+- The order is manual only; there is no "sorted by name" view. **Sort A–Z** (whole list, or one group from its header) rewrites the order once, after a confirmation.
+- **Start Menu name:** a grouped shortcut's `.lnk` is named `<name> <group>` (one space, both as typed): `taskboard` in group `oebb` appears as `taskboard oebb`. Ungrouped shortcuts keep their plain name. The group name is always added; to avoid it, keep the shortcut ungrouped. Windows Search matches the start of each word, so `taskboard` finds every group's taskboard and `oebb` finds the whole group.
+- **Group names:** the same character rules as shortcut names (§6.4), 1–32 characters, unique among groups case-insensitive. Empty groups are allowed.
+- **Uniqueness** (§6.4) is checked on the Start Menu name: `taskboard` may exist in both `oebb` and `acme`, but an ungrouped `taskboard oebb` clashes with `taskboard` in `oebb`. The reserved names and the Windows-entry warning apply to the full name. A drag, "Move to group", group rename or import that would create a clash is refused, and the message names both shortcuts.
+- Moving a shortcut into or out of a group, or renaming a group, renames the affected Start Menu entries on the next save, without a confirmation.
+- **Consistency on load:** references to missing shortcuts and repeated references are dropped; shortcuts the layout does not mention are appended to the end of the top level in `shortcuts` order. `shortcuts` itself stays a flat array.
+- **Migration v1 → v2:** the layout is created with every shortcut ungrouped, sorted A–Z by name the way 2.1 listed them. No Start Menu name changes on upgrade.
+- **Older apps:** a 2.1 app opens a version 2 library read-only (§6.6) and keeps generating the plain names (no group suffix; of two equal plain names only one) until that PC is updated. This is accepted.
+- **Edits from two devices:** order and grouping are one unit and the last save wins, with the notice "The order or groups were also changed on another device; your order was kept." Shortcut contents are still merged per shortcut (§8.2).
+- **Placement:** **New** and templates add to the end of the top level. **Duplicate** places the copy directly after the original, in the same group.
 
 ## 7. Generation ("regenerate")
 
@@ -409,13 +436,15 @@ The library file *is* the exchange format. There is no separate export format.
 
 ### 9.1 Export
 - "Export…" writes a `startlauncher.json`-format file (any file name the user picks) containing all shortcuts or the selected ones, icons included, at the current `schemaVersion`.
+- The layout (§6.7) is exported too. Exporting a selection keeps the groups its shortcuts are in and drops empty groups. With a group header selected, Export offers "The group '<name>'": that group with all its shortcuts.
 
 ### 9.2 Import
 - The user picks a file. It is validated like a library (schema version handling as in §6.6; a newer schema is rejected with "Update STARTLAUNCHER to import this file").
 - For each incoming shortcut:
   - If its `id` already exists in the library but with a different name, give it a **new id**.
-  - **Name conflict** (case-insensitive): ask **Skip**, **Rename** (`Name (2)`, `Name (3)`, … the first free one), or **Replace** (overwrite the existing shortcut's content, keeping the *existing* id). Offer "Apply to all remaining conflicts".
+  - **Name conflict** (case-insensitive, on the Start Menu name, §6.7): ask **Skip**, **Rename** (`Name (2)`, `Name (3)`, … the first free one), or **Replace** (overwrite the existing shortcut's content, keeping the *existing* id). Offer "Apply to all remaining conflicts".
   - Invalid entries are listed and skipped, and the rest are still imported.
+- **Groups:** an imported shortcut keeps its group. A group with a name that already exists (case-insensitive) merges into the existing group, appending to its end. Groups with new names and ungrouped shortcuts are added at the end of the top level. A **replaced** shortcut keeps its current name, position and group. A version 1 file (no groups) is appended in A–Z order.
 - Imported shortcuts keep their `enabled` value and are **active immediately**. There is no review or quarantine step (§13, D11).
 - Paths missing on this device are imported unchanged and flagged ⚠ (§6.5). There is no path remapping UI.
 - The whole import is one edit (§8.2) and is saved atomically.
@@ -425,14 +454,20 @@ The library file *is* the exchange format. There is no separate export format.
 Single instance: a named mutex. A second launch activates the first window and exits.
 
 ### 10.1 Main window
-- A list of all shortcuts, sorted by name. Each row shows the icon, name, type, a target summary (URL, path, or the first line of the script), an enabled toggle, and markers (⚠ path not found, ⚠ pwsh missing, "unsupported type", "disabled").
-- A search box that filters by name and target (<kbd>Ctrl</kbd>+<kbd>F</kbd>).
+- A list of all shortcuts in the manual order with group headers (§6.7). A group header shows a chevron, the name, the count (e.g. `7 (2 disabled)`) and the hint `Start Menu: ‹name› <group>`; grouped shortcuts are indented under it. Each shortcut row shows the icon, name, type, a target summary (URL, path, or the first line of the script), an enabled toggle, and markers (⚠ path not found, ⚠ pwsh missing, "unsupported type", "disabled").
+- A search box that filters by name, Start Menu name and target (<kbd>Ctrl</kbd>+<kbd>F</kbd>). Only groups with matches are shown, expanded; a group whose name matches shows all its shortcuts.
+- **Order and groups:**
+  - Drag and drop: dropping between rows inserts there; dropping onto a group header (below its top quarter) adds to the end of the group; groups can be dragged to reorder them; one item at a time. Dragging is off while a search is active.
+  - Keyboard: <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> move the selected row. A shortcut enters an expanded group next to it and leaves a group at its edges; it skips over a collapsed group.
+  - Context menu of a shortcut: Edit, Duplicate, Test, **Move to group ▸** (every group and "(none)"), Move up/down, Delete.
+  - **New group** (toolbar) creates a group at the end. Rename with <kbd>F2</kbd>, a double-click on the header or the context menu. **Delete group** keeps its shortcuts in place at the top level and asks for no confirmation. Groups collapse/expand with the chevron, <kbd>Space</kbd>/<kbd>Enter</kbd> or <kbd>←</kbd>/<kbd>→</kbd>; the collapsed state is stored per machine.
+  - **Sort A–Z** (toolbar): the top level by name (groups and shortcuts mixed) and inside every group; asks first. "Sort this group A–Z" on a group header.
 - Actions: **New** (<kbd>Ctrl</kbd>+<kbd>N</kbd>), **Edit** (<kbd>Enter</kbd> / double-click), **Duplicate** (creates `"<Name> (copy)"`, `"<Name> (copy 2)"`, … with a new id), **Delete** (<kbd>Del</kbd>, with a confirmation dialog), **Test** (<kbd>F5</kbd>), **Enable/Disable**.
 - A non-blocking status area / toasts showing the results of save, regenerate, test and import (success or error with details).
 - Read-only mode banner (§6.6) and unreachable-library state (§8.4).
 
 ### 10.2 Editor (dialog or side panel)
-- Name, with live validation (errors in red; the external-conflict warning in amber).
+- Name, with live validation (errors in red; the external-conflict warning in amber). The header shows the Start Menu name, for grouped shortcuts with the group name appended.
 - A type selector (URL, Application, File, Folder, Script). Switching type shows that type's fields.
 - File and folder pickers for paths, an exe picker for application and browser.
 - Icon: preview, "Choose file…", "Extract from exe…", "Reset to default".
@@ -510,7 +545,7 @@ Full keyboard navigation, a logical tab order, access keys on buttons, automatio
 | D9 | No hidden window mode | Not possible cleanly without a shim (D2). |
 | D10 | No execution logging at all (FR-09 dropped) | Not wanted. A wrapper would complicate the generated scripts. |
 | D11 | Imports are enabled immediately; NFR-09 is reduced to "no automatic elevation" | Explicit product decision: imports are treated like any other shortcut. |
-| D12 | Names must be valid file names, ≤ 64 chars, unique case-insensitive | The `.lnk` file name *is* the searchable name. |
+| D12 | Names must be valid file names, ≤ 64 chars; the **Start Menu name** (name + group, §6.7) must be unique case-insensitive | The `.lnk` file name *is* the searchable name. |
 | D13 | `url` uses `explorer.exe "<url>"` or a browser exe instead of `.url` files | A real `.lnk` is indexed by Start Search like all other entries, with no console flash. |
 | D14 | No global default settings. Every shortcut stores every value explicitly. | Predictable. Shortcuts are self-contained for export and sync. |
 | D15 | Fixed arguments only | A Start Menu launch can't take arguments. |
@@ -526,6 +561,12 @@ Full keyboard navigation, a logical tab order, access keys on buttons, automatio
 | D25 | A newer schema opens read-only; unknown fields and types round-trip | Mixed app versions across synced devices must not lose data. |
 | D26 | Self-contained single-file x64 build | No runtime dependency for per-user and winget installs. |
 | D27 | Uninstall always removes generated artifacts and asks about the library (default keep). It never deletes a library outside the local data folder. | "Shortcuts must not survive an uninstall", while protecting synced data. |
+| D29 | Groups exist only in the app's list; the Start Menu folder stays flat | Windows Search finds entries regardless of folders; subfolders would only add nesting under "All apps". |
+| D30 | A grouped shortcut's Start Menu name is `<name> <group>`, always | Lets several groups have a "taskboard", and typing the group name finds the whole group. A per-group switch was not wanted. |
+| D31 | Manual order only, one level of groups, mixed with ungrouped shortcuts; A–Z sort as an explicit command | What the user arranges is what they see. Existing lists are sorted A–Z once on upgrade so nothing looks shuffled. |
+| D32 | Layout stored as a root `layout` array, `shortcuts` stays flat; schema version 2 | Keeps shortcut entries unchanged. Version 2 makes 2.1 read-only, because 2.1 would generate names without the group suffix. |
+| D33 | Order and groups are one unit; last save wins, with a notice | Merging two reorders has no meaningful result; shortcut contents are still merged per shortcut. |
+| D34 | Collapsed groups are stored per machine in `settings.json` | A view preference, not data worth syncing. |
 | D28 | 1.0 = P0 + import/export + minimal settings + license display. Templates, Bash and update check → 1.1. | Ship small, then prioritize by feedback. |
 
 ## 14. Non-functional requirements (revised)
@@ -572,6 +613,9 @@ Full keyboard navigation, a logical tab order, access keys on buttons, automatio
 23. Uninstall with "Keep" removes all generated Start Menu entries, scripts and icons, and keeps the library and settings. Reinstalling restores everything.
 24. Uninstall with "Remove" also removes local data but **not** a library stored outside `%LOCALAPPDATA%\STARTLAUNCHER\`.
 25. Loading a valid license file shows "licensed to …". An invalid one is rejected and the app keeps working.
+26. (2.2) Create group `oebb`, drag `taskboard` onto it: the Start Menu entry is renamed to `taskboard oebb`. Dragging it out renames it back. A drag that would duplicate a Start Menu name is refused with a message naming both shortcuts.
+27. (2.2) Reorder by drag and drop and with <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>; the order persists and syncs. New shortcuts appear at the end; duplicates right after the original.
+28. (2.2) A 2.1 library opens with its shortcuts in A–Z order and unchanged Start Menu names.
 
 ## 16. Spikes to do first (verify assumptions early)
 

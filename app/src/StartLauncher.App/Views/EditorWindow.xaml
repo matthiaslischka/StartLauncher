@@ -83,7 +83,7 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
                     <TextBlock Style="{StaticResource SecondaryText}" FontSize="12"
-                               Text="{Binding Name, StringFormat='Start Menu entry: {0}', TargetNullValue=''}" />
+                               Text="{Binding StartMenuText}" />
                 </StackPanel>
             </StackPanel>
         </Border>

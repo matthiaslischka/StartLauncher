@@ -35,7 +35,7 @@ public class LibrarySerializerTests
     public void Reads_all_types_from_spec_sample()
     {
         var lib = Parse(SpecSample);
-        Assert.Equal(1, lib.SchemaVersion);
+        Assert.Equal(2, lib.SchemaVersion); // migrated from v1 in memory
         Assert.Equal(5, lib.Shortcuts.Count);
 
         var url = Assert.IsType<UrlShortcut>(lib.Shortcuts[0]);
@@ -143,7 +143,7 @@ public class LibrarySerializerTests
     public void Newer_schema_parses_known_types_keeps_version_and_cannot_be_written()
     {
         var json = """
-            { "schemaVersion": 2, "shortcuts": [
+            { "schemaVersion": 3, "shortcuts": [
               { "id": "6f1c2a0e-4b7d-4a52-9d4e-0c1f9a7b3e21", "name": "T", "type": "url", "enabled": true, "icon": null,
                 "url": "https://x/", "browserPath": null, "browserArguments": "", "newField": 1 },
               { "id": "7f1c2a0e-4b7d-4a52-9d4e-0c1f9a7b3e21", "name": "Changed", "type": "folder", "enabled": true, "icon": null,
@@ -151,7 +151,7 @@ public class LibrarySerializerTests
               { "id": "8f1c2a0e-4b7d-4a52-9d4e-0c1f9a7b3e21", "name": "B", "type": "bash", "enabled": true } ] }
             """;
         var lib = Parse(json);
-        Assert.Equal(2, lib.SchemaVersion);
+        Assert.Equal(3, lib.SchemaVersion);
         Assert.True(lib.IsNewerThanApp);
         Assert.IsType<UrlShortcut>(lib.Shortcuts[0]);
         Assert.IsType<UnsupportedShortcut>(lib.Shortcuts[1]); // known type, but shape changed: kept raw

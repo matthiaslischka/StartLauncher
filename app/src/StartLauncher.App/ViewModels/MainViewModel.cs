@@ -40,6 +40,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private ShortcutLibrary? _library;
     private Dictionary<Guid, List<PlanWarning>> _warnings = new();
     private List<ShortcutItemViewModel> _all = new();
+    private readonly HashSet<Guid> _collapsed = new();
     private IReadOnlyList<ShortcutItemViewModel> _selection = Array.Empty<ShortcutItemViewModel>();
     private Task _regenerationTask = Task.CompletedTask;
     private int _regenerationSeq;
@@ -63,6 +64,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _sync = SynchronizationContext.Current;
         _watcher.Changed += OnWatcherChanged;
         _libraryPath = store.LibraryPath;
+        foreach (var id in settings.Load().CollapsedGroups) _collapsed.Add(id);
     }
 
     public AppPaths Paths => _paths;
@@ -72,21 +74,34 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Display names of other Start entries (§6.4), enumerated once in the background.</summary>
     public Task<IReadOnlyList<string>> StartEntryNames { get; }
 
-    /// <summary>The visible (filtered) rows, sorted by name.</summary>
-    public ObservableCollection<ShortcutItemViewModel> Items { get; } = new();
+    /// <summary>
+    /// The visible rows in layout order (§6.7): group headers and shortcuts. Collapsed groups hide their
+    /// shortcuts; a search shows matching shortcuts with their group headers.
+    /// </summary>
+    public ObservableCollection<ListRowViewModel> Rows { get; } = new();
+
+    /// <summary>The visible shortcut rows (without group headers), in display order.</summary>
+    public IReadOnlyList<ShortcutItemViewModel> Items => Rows.OfType<ShortcutItemViewModel>().ToList();
+
+    /// <summary>The visible group header rows.</summary>
+    public IReadOnlyList<GroupRowViewModel> GroupRows => Rows.OfType<GroupRowViewModel>().ToList();
 
     // ------------------------------------------------------------------ state
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLoading), nameof(IsReady), nameof(IsUnavailable), nameof(CanEdit), nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsLoading), nameof(IsReady), nameof(IsUnavailable), nameof(CanEdit), nameof(IsEmpty), nameof(CanReorder))]
     [NotifyCanExecuteChangedFor(nameof(NewCommand), nameof(NewFromTemplateCommand), nameof(ImportCommand), nameof(ExportCommand), nameof(EditCommand),
-        nameof(DuplicateCommand), nameof(DeleteCommand), nameof(TestCommand), nameof(ToggleEnabledCommand))]
+        nameof(DuplicateCommand), nameof(DeleteCommand), nameof(TestCommand), nameof(ToggleEnabledCommand),
+        nameof(NewGroupCommand), nameof(SortAllCommand), nameof(RenameGroupCommand), nameof(DeleteGroupCommand),
+        nameof(SortGroupCommand), nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(MoveToGroupCommand))]
     private MainViewState _state = MainViewState.Loading;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(CanReorder))]
     [NotifyCanExecuteChangedFor(nameof(NewCommand), nameof(NewFromTemplateCommand), nameof(ImportCommand), nameof(EditCommand),
-        nameof(DuplicateCommand), nameof(DeleteCommand), nameof(ToggleEnabledCommand))]
+        nameof(DuplicateCommand), nameof(DeleteCommand), nameof(ToggleEnabledCommand),
+        nameof(NewGroupCommand), nameof(SortAllCommand), nameof(RenameGroupCommand), nameof(DeleteGroupCommand),
+        nameof(SortGroupCommand), nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(MoveToGroupCommand))]
     private bool _isReadOnly;
 
     [ObservableProperty] private string _libraryPath;
@@ -110,13 +125,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _isRegenerating;
 
-    [ObservableProperty] private string _searchText = "";
-
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ToggleText))]
+    [NotifyPropertyChangedFor(nameof(CanReorder))]
+    [NotifyCanExecuteChangedFor(nameof(MoveUpCommand), nameof(MoveDownCommand))]
+    private string _searchText = "";
+
+    /// <summary>The selected row (shortcut or group header), bound to the list.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToggleText), nameof(SelectedItem), nameof(SelectedGroup))]
     [NotifyCanExecuteChangedFor(nameof(EditCommand), nameof(DuplicateCommand), nameof(DeleteCommand),
-        nameof(TestCommand), nameof(ToggleEnabledCommand))]
-    private ShortcutItemViewModel? _selectedItem;
+        nameof(TestCommand), nameof(ToggleEnabledCommand), nameof(RenameGroupCommand), nameof(DeleteGroupCommand),
+        nameof(SortGroupCommand), nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(MoveToGroupCommand))]
+    private ListRowViewModel? _selectedRow;
+
+    /// <summary>The selected shortcut row, or null when nothing or a group header is selected.</summary>
+    public ShortcutItemViewModel? SelectedItem
+    {
+        get => SelectedRow as ShortcutItemViewModel;
+        set => SelectedRow = value;
+    }
+
+    /// <summary>The selected group header, or null.</summary>
+    public GroupRowViewModel? SelectedGroup => SelectedRow as GroupRowViewModel;
+
+    /// <summary>Drag and drop and Alt+↑/↓ work only on the full list, not on search results (§10.1).</summary>
+    public bool CanReorder => CanEdit && string.IsNullOrWhiteSpace(SearchText);
 
     public bool IsLoading => State == MainViewState.Loading;
     public bool IsReady => State == MainViewState.Ready;
@@ -128,8 +161,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public string ReadOnlyBanner => ReadOnlyBannerText;
     public int TotalCount => _all.Count;
     public string CountText => _all.Count == 1 ? "1 shortcut" : $"{_all.Count} shortcuts";
-    public bool IsEmpty => State == MainViewState.Ready && _all.Count == 0;
-    public bool NoMatches => _all.Count > 0 && Items.Count == 0;
+    public bool IsEmpty => State == MainViewState.Ready && _all.Count == 0 && !(_library?.Groups.Any() ?? false);
+    public bool NoMatches => !IsEmpty && State == MainViewState.Ready && Rows.Count == 0;
     /// <summary>"Disable" when every toggleable target is enabled, otherwise "Enable" (mixed selections enable all).</summary>
     public string ToggleText => ToggleTargets() is { Count: > 0 } t && t.All(i => i.IsEnabled) ? "Disa_ble" : "Ena_ble";
 
@@ -162,14 +195,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         DeleteCommand.NotifyCanExecuteChanged();
         ToggleEnabledCommand.NotifyCanExecuteChanged();
         ExportCommand.NotifyCanExecuteChanged();
+        MoveToGroupCommand.NotifyCanExecuteChanged();
     }
 
     public IReadOnlyList<ShortcutItemViewModel> Selection => _selection;
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
-    /// <summary>Raised when a row should get keyboard focus (after New/Duplicate/Edit).</summary>
-    public event Action<ShortcutItemViewModel>? FocusItemRequested;
+    /// <summary>Raised when a row should get keyboard focus (after New/Duplicate/Edit/moves).</summary>
+    public event Action<ListRowViewModel>? FocusItemRequested;
 
     // ------------------------------------------------------------------ load
 
@@ -232,16 +266,27 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void RebuildItems()
     {
         var selectedIds = _selection.Select(s => s.Id).ToHashSet();
-        var currentId = SelectedItem?.Id;
-        _all = (_library?.Shortcuts ?? new List<Shortcut>())
-            .Select(s => new ShortcutItemViewModel(s.Clone(),
-                _warnings.TryGetValue(s.Id, out var w) ? w : (IReadOnlyList<PlanWarning>)Array.Empty<PlanWarning>()))
-            .OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(i => i.Id)
-            .ToList();
+        var currentKey = SelectedRow?.Key;
+        _all = new List<ShortcutItemViewModel>();
+        if (_library is not null)
+        {
+            var byId = _library.Shortcuts.Where(s => s.Id != Guid.Empty).ToDictionary(s => s.Id);
+            ShortcutItemViewModel Row(Shortcut s, GroupNode? g) => new(s.Clone(),
+                _warnings.TryGetValue(s.Id, out var w) ? w : (IReadOnlyList<PlanWarning>)Array.Empty<PlanWarning>(),
+                g?.Name, g?.Id);
+            foreach (var node in _library.Layout)
+            {
+                if (node is ShortcutNode sn && byId.TryGetValue(sn.ShortcutId, out var s)) _all.Add(Row(s, null));
+                else if (node is GroupNode g)
+                    foreach (var id in g.ShortcutIds)
+                        if (byId.TryGetValue(id, out var m)) _all.Add(Row(m, g));
+            }
+            // Unreadable entries without an id are not in the layout: show them at the end.
+            foreach (var s in _library.Shortcuts.Where(s => s.Id == Guid.Empty)) _all.Add(Row(s, null));
+        }
         ApplyFilter();
-        if (currentId is not null)
-            SelectedItem = Items.FirstOrDefault(i => i.Id == currentId);
+        if (currentKey is not null)
+            SelectedRow = Rows.FirstOrDefault(r => r.Key == currentKey);
         _selection = Items.Where(i => selectedIds.Contains(i.Id)).ToList();
         OnPropertyChanged(nameof(TotalCount));
         OnPropertyChanged(nameof(CountText));
@@ -255,22 +300,54 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyFilter()
     {
-        var selectedId = SelectedItem?.Id;
-        Items.Clear();
-        foreach (var item in _all.Where(i => i.Matches(SearchText))) Items.Add(item);
-        if (selectedId is not null) SelectedItem = Items.FirstOrDefault(i => i.Id == selectedId);
+        var selectedKey = SelectedRow?.Key;
+        Rows.Clear();
+        var searching = !string.IsNullOrWhiteSpace(SearchText);
+        var byGroup = _all.Where(i => i.GroupId is not null).GroupBy(i => i.GroupId!.Value).ToDictionary(g => g.Key, g => g.ToList());
+        var emittedGroups = new HashSet<Guid>();
+        foreach (var node in _library?.Layout ?? new List<LayoutNode>())
+        {
+            if (node is ShortcutNode sn)
+            {
+                var item = _all.FirstOrDefault(i => i.Id == sn.ShortcutId && i.GroupId is null);
+                if (item is not null && item.Matches(SearchText)) Rows.Add(item);
+            }
+            else if (node is GroupNode g && emittedGroups.Add(g.Id))
+            {
+                var members = byGroup.TryGetValue(g.Id, out var list) ? list : new List<ShortcutItemViewModel>();
+                var collapsed = _collapsed.Contains(g.Id);
+                var header = new GroupRowViewModel(g.Id, g.Name, members.Count, members.Count(m => !m.IsEnabled), collapsed && !searching);
+                if (!searching)
+                {
+                    Rows.Add(header);
+                    if (!collapsed) foreach (var m in members) Rows.Add(m);
+                    continue;
+                }
+                // Search: a matching group name shows all its shortcuts; otherwise only the matches.
+                var groupMatches = g.Name.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase);
+                var shown = groupMatches ? members : members.Where(m => m.Matches(SearchText)).ToList();
+                if (shown.Count == 0 && !groupMatches) continue;
+                Rows.Add(header);
+                foreach (var m in shown) Rows.Add(m);
+            }
+        }
+        foreach (var item in _all.Where(i => i.Id == Guid.Empty && i.Matches(SearchText))) Rows.Add(item);
+        if (selectedKey is not null) SelectedRow = Rows.FirstOrDefault(r => r.Key == selectedKey);
+        OnPropertyChanged(nameof(Items));
+        OnPropertyChanged(nameof(GroupRows));
         OnPropertyChanged(nameof(NoMatches));
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(MoveTargets));
     }
 
-    private ShortcutItemViewModel? Find(Guid id) => Items.FirstOrDefault(i => i.Id == id);
+    private ListRowViewModel? Find(Guid key) => Rows.FirstOrDefault(i => i.Key == key);
 
-    private void SelectAndFocus(Guid id)
+    private void SelectAndFocus(Guid key)
     {
-        var item = Find(id);
-        if (item is null) return;
-        SelectedItem = item;
-        FocusItemRequested?.Invoke(item);
+        var row = Find(key);
+        if (row is null) return;
+        SelectedRow = row;
+        FocusItemRequested?.Invoke(row);
     }
 
     // ------------------------------------------------------------------ regeneration
@@ -393,6 +470,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         return string.Join(" ", parts);
     }
 
+    /// <summary>Shows a short informational message in the status area (hints from the view).</summary>
+    public void ShowInfo(string text) => SetStatus(StatusKind.Info, text);
+
     [RelayCommand]
     private void ShowStatusDetails()
     {
@@ -471,7 +551,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private EditorViewModel CreateEditor(Shortcut shortcut, bool isNew)
         => new(shortcut, isNew, () => _library?.Shortcuts ?? (IEnumerable<Shortcut>)Array.Empty<Shortcut>(), StartEntryNames, _ui,
             (s, create) => SaveAsync(create ? new LibraryEdit.Create(s) : new LibraryEdit.Update(s),
-                create ? $"Created '{s.Name}'." : $"Saved '{s.Name}'."));
+                create ? $"Created '{s.Name}'." : $"Saved '{s.Name}'."),
+            () => _library,
+            isNew ? null : _library?.GroupOf(shortcut.Id)?.Name);
 
     private bool CanEditSelected() => CanEdit && HasSingleSelection && SelectedItem is { IsSupported: true };
 
@@ -504,9 +586,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         return candidate;
     }
 
-    [RelayCommand(CanExecute = nameof(CanEditSelected))]
+    private bool CanEditRow() => CanEditSelected() || (CanEdit && SelectedGroup is not null && _selection.Count == 0);
+
+    /// <summary>Edit: opens the editor for a shortcut; on a group header it renames the group.</summary>
+    [RelayCommand(CanExecute = nameof(CanEditRow))]
     private void Edit()
     {
+        if (SelectedGroup is { } group)
+        {
+            RenameGroupCommand.Execute(group);
+            return;
+        }
         if (SelectedItem is not { IsSupported: true } item) return;
         var current = _library?.Shortcuts.FirstOrDefault(s => s.Id == item.Id) ?? item.Shortcut;
         var editor = CreateEditor(current.Clone(), isNew: false);
@@ -518,15 +608,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (SelectedItem is not { IsSupported: true } item || _library is null) return;
         var copy = ShortcutFactory.Duplicate(item.Shortcut, _library.Shortcuts);
-        var result = await SaveAsync(new LibraryEdit.Create(copy), $"Created '{copy.Name}'.");
+        // The copy goes right after the original, in the same group (§10.1).
+        var result = await SaveAsync(new LibraryEdit.Create(copy, After: item.Id), $"Created '{copy.Name}'.");
         if (result.Success) SelectAndFocus(copy.Id);
     }
 
-    private bool CanDelete() => CanEdit && (SelectedItem is not null || _selection.Count > 0);
+    private bool CanDelete() => CanEdit && (SelectedRow is not null || _selection.Count > 0);
 
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private async Task DeleteAsync()
     {
+        if (SelectedGroup is { } group && _selection.Count == 0)
+        {
+            await DeleteGroupAsync(group);
+            return;
+        }
         var targets = Targets().Where(t => t.Id != Guid.Empty).ToList();
         if (targets.Count == 0) return;
         var question = targets.Count == 1
@@ -570,6 +666,205 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var result = await SaveAsync(edit,
             changed.Count == 1 ? $"{verb} '{changed[0].Name}'." : $"{verb} {changed.Count} shortcuts.");
         if (!result.Success) RebuildItems(); // reset the rows' toggles
+    }
+
+    // ------------------------------------------------------------------ groups and order (§6.7)
+
+    /// <summary>A "Move to group" menu entry: a group, or null for "(none)". Carries its command for the menu.</summary>
+    public sealed record MoveTarget(Guid? GroupId, string Label, System.Windows.Input.ICommand Command);
+
+    /// <summary>The entries of the "Move to group" menu: every group plus "(none)".</summary>
+    public IReadOnlyList<MoveTarget> MoveTargets
+        => (_library?.Groups ?? Enumerable.Empty<GroupNode>())
+            .Select(g => new MoveTarget(g.Id, g.Name, MoveToGroupCommand))
+            .Append(new MoveTarget(null, "(none)", MoveToGroupCommand))
+            .ToList();
+
+    /// <summary>
+    /// Saves a new layout unless it would create a name clash; then the change is refused with the reason.
+    /// Returns true when saved.
+    /// </summary>
+    private async Task<bool> SaveLayoutAsync(List<LayoutNode> layout, string successText, Guid? focusKey = null)
+    {
+        if (_library is null) return false;
+        if (ShortcutLibrary.LayoutEquals(layout, _library.Layout)) return false;
+        if (LayoutOperations.FindNewProblem(_library, layout) is { } problem)
+        {
+            SetStatus(StatusKind.Error, "Not changed: " + problem);
+            return false;
+        }
+        var result = await SaveAsync(new LibraryEdit.SetLayout(layout), successText);
+        if (result.Success && focusKey is { } key) SelectAndFocus(key);
+        return result.Success;
+    }
+
+    private string? ValidateNewGroupName(string name, Guid groupId)
+    {
+        if (_library is null) return null;
+        if (ShortcutValidator.ValidateGroupName(name, groupId, _library) is { } error) return error;
+        var layout = _library.Groups.Any(g => g.Id == groupId)
+            ? LayoutOperations.RenameGroup(_library.Layout, groupId, name)
+            : LayoutOperations.AddGroup(_library.Layout, groupId, name);
+        return LayoutOperations.FindNewProblem(_library, layout);
+    }
+
+    private const string GroupNameHelp =
+        "The group name is added to the Start Menu name of every shortcut in the group: \"taskboard\" in group \"oebb\" appears as \"taskboard oebb\".";
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task NewGroupAsync()
+    {
+        if (_library is null) return;
+        var id = Guid.NewGuid();
+        var name = _ui.AskText("New group", GroupNameHelp, "Group _name", "", n => ValidateNewGroupName(n, id), "_Create");
+        if (name is null) return;
+        await SaveLayoutAsync(LayoutOperations.AddGroup(_library.Layout, id, name),
+            $"Created group '{ShortcutValidator.NormalizeName(name)}'. Drag shortcuts onto it to add them.", id);
+    }
+
+    private bool CanEditGroup(GroupRowViewModel? group) => CanEdit && (group ?? SelectedGroup) is not null;
+
+    [RelayCommand(CanExecute = nameof(CanEditGroup))]
+    private async Task RenameGroupAsync(GroupRowViewModel? group)
+    {
+        group ??= SelectedGroup;
+        if (group is null || _library is null) return;
+        var name = _ui.AskText("Rename group", GroupNameHelp, "Group _name", group.Name, n => ValidateNewGroupName(n, group.Id), "_Rename");
+        if (name is null || name.Trim() == group.Name) return;
+        await SaveLayoutAsync(LayoutOperations.RenameGroup(_library.Layout, group.Id, name),
+            $"Renamed group '{group.Name}' to '{ShortcutValidator.NormalizeName(name)}'.", group.Id);
+    }
+
+    /// <summary>Deletes a group without asking; its shortcuts stay where the group was, ungrouped (§10.1).</summary>
+    [RelayCommand(CanExecute = nameof(CanEditGroup))]
+    private async Task DeleteGroupAsync(GroupRowViewModel? group)
+    {
+        group ??= SelectedGroup;
+        if (group is null || _library is null) return;
+        var members = _library.Groups.FirstOrDefault(g => g.Id == group.Id)?.ShortcutIds.FirstOrDefault();
+        await SaveLayoutAsync(LayoutOperations.DeleteGroup(_library.Layout, group.Id),
+            group.Count == 0 ? $"Deleted group '{group.Name}'."
+                : $"Deleted group '{group.Name}'. Its {(group.Count == 1 ? "shortcut is" : $"{group.Count} shortcuts are")} now ungrouped.",
+            members is { } first && first != Guid.Empty ? first : null);
+    }
+
+    /// <summary>Collapses or expands a group. Stored per machine in settings.json (§6.7).</summary>
+    [RelayCommand]
+    private void ToggleGroup(GroupRowViewModel? group)
+    {
+        group ??= SelectedGroup;
+        if (group is null) return;
+        SetGroupCollapsed(group.Id, !_collapsed.Contains(group.Id));
+    }
+
+    /// <summary>Collapses (true) or expands (false) a group; no-op if already in that state.</summary>
+    public void SetGroupCollapsed(Guid groupId, bool collapsed)
+    {
+        if (collapsed ? !_collapsed.Add(groupId) : !_collapsed.Remove(groupId)) return;
+        try
+        {
+            _settings.Save(_settings.Load() with { CollapsedGroups = _collapsed.ToList() });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A view preference: not worth bothering the user about.
+        }
+        var key = SelectedRow?.Key;
+        RebuildItems();
+        if (key is { } k && Find(k) is null) SelectAndFocus(groupId); // the selected shortcut was hidden
+    }
+
+    public bool IsGroupCollapsed(Guid groupId) => _collapsed.Contains(groupId);
+
+    private bool CanMove() => CanReorder && SelectedRow is not null && (SelectedItem is null || SelectedItem.Id != Guid.Empty) && _selection.Count <= 1;
+
+    /// <summary>Alt+↑: moves the selected row up (into or out of groups at their edges).</summary>
+    [RelayCommand(CanExecute = nameof(CanMove))]
+    private Task MoveUpAsync() => StepAsync(down: false);
+
+    /// <summary>Alt+↓: moves the selected row down.</summary>
+    [RelayCommand(CanExecute = nameof(CanMove))]
+    private Task MoveDownAsync() => StepAsync(down: true);
+
+    private async Task StepAsync(bool down)
+    {
+        if (_library is null || SelectedRow is not { } row) return;
+        var layout = row switch
+        {
+            GroupRowViewModel g => LayoutOperations.StepGroup(_library.Layout, g.Id, down),
+            ShortcutItemViewModel i => LayoutOperations.StepShortcut(_library.Layout, i.Id, down, _collapsed),
+            _ => null,
+        };
+        if (layout is null) return;
+        await SaveLayoutAsync(layout, row is GroupRowViewModel gr ? $"Moved group '{gr.Name}'." : $"Moved '{((ShortcutItemViewModel)row).Name}'.", row.Key);
+    }
+
+    private bool CanMoveToGroup(MoveTarget? target) => CanEdit && Targets().Any(t => t.Id != Guid.Empty);
+
+    /// <summary>"Move to group ▸": moves the selected shortcuts into a group, or out of their group with "(none)".</summary>
+    [RelayCommand(CanExecute = nameof(CanMoveToGroup))]
+    private async Task MoveToGroupAsync(MoveTarget? target)
+    {
+        if (_library is null || target is null) return;
+        var items = Targets().Where(t => t.Id != Guid.Empty).ToList();
+        if (items.Count == 0) return;
+        var layout = _library.Layout;
+        foreach (var item in items) layout = LayoutOperations.MoveToGroup(layout, item.Id, target.GroupId);
+        var what = items.Count == 1 ? $"'{items[0].Name}'" : $"{items.Count} shortcuts";
+        await SaveLayoutAsync(layout,
+            target.GroupId is null ? $"Moved {what} out of its group." : $"Moved {what} to group '{target.Label}'.",
+            items[0].Id);
+    }
+
+    /// <summary>"Sort A–Z" for the whole list (groups and shortcuts by name, and inside every group).</summary>
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task SortAllAsync()
+    {
+        if (_library is null) return;
+        if (!_ui.Confirm("Sort A–Z",
+                "Sort the whole list by name? Groups and ungrouped shortcuts are sorted together, and the shortcuts inside every group are sorted too. Your current order is lost.",
+                "_Sort")) return;
+        await SaveLayoutAsync(LayoutOperations.SortAll(_library.Layout, NameOf), "Sorted A–Z.", SelectedRow?.Key);
+    }
+
+    /// <summary>"Sort A–Z" for one group's shortcuts.</summary>
+    [RelayCommand(CanExecute = nameof(CanEditGroup))]
+    private async Task SortGroupAsync(GroupRowViewModel? group)
+    {
+        group ??= SelectedGroup;
+        if (group is null || _library is null) return;
+        if (!_ui.Confirm("Sort A–Z", $"Sort the shortcuts in '{group.Name}' by name? Their current order is lost.", "_Sort")) return;
+        await SaveLayoutAsync(LayoutOperations.SortGroup(_library.Layout, group.Id, NameOf), $"Sorted '{group.Name}' A–Z.", group.Id);
+    }
+
+    private string NameOf(Guid id) => _library?.Shortcuts.FirstOrDefault(s => s.Id == id)?.Name ?? "";
+
+    /// <summary>
+    /// Drag and drop (§10.1): moves <paramref name="dragged"/> to <paramref name="target"/>. Refused (with the reason
+    /// in the status area) while searching or when the move would create a Start Menu name clash.
+    /// </summary>
+    public async Task<bool> MoveAsync(ListRowViewModel dragged, LayoutTarget target)
+    {
+        if (_library is null || !CanReorder) return false;
+        List<LayoutNode> layout;
+        string text;
+        switch (dragged)
+        {
+            case GroupRowViewModel g:
+                layout = LayoutOperations.MoveGroup(_library.Layout, g.Id, target);
+                text = $"Moved group '{g.Name}'.";
+                break;
+            case ShortcutItemViewModel i when i.Id != Guid.Empty:
+                layout = LayoutOperations.MoveShortcut(_library.Layout, i.Id, target);
+                var newGroup = layout.OfType<GroupNode>().FirstOrDefault(x => x.ShortcutIds.Contains(i.Id));
+                text = newGroup?.Id == i.GroupId ? $"Moved '{i.Name}'."
+                    : newGroup is null ? $"Moved '{i.Name}' out of '{i.GroupName}'. Start Menu name: {i.Name}"
+                    : $"Moved '{i.Name}' to group '{newGroup.Name}'. Start Menu name: {ShortcutLibrary.StartMenuName(i.Name, newGroup.Name)}";
+                break;
+            default:
+                return false;
+        }
+        return await SaveLayoutAsync(layout, text, dragged.Key);
     }
 
     // ------------------------------------------------------------------ test
@@ -667,21 +962,37 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (_library is null) return;
         IReadOnlyList<Guid>? ids = null;
-        var selected = (_selection.Count > 0 ? _selection : SelectedItem is { } s ? new[] { s } : Array.Empty<ShortcutItemViewModel>())
-            .Where(i => i.IsSupported).ToList();
-        if (selected.Count > 0 && selected.Count < _all.Count)
+        IReadOnlyList<Guid>? groupIds = null;
+        if (SelectedGroup is { } group && _selection.Count == 0)
         {
-            var choice = _ui.Choose("Export", "Which shortcuts do you want to export?",
-                new[] { $"_All shortcuts ({_all.Count})", $"_Selected shortcuts ({selected.Count})" });
+            var members = _library.Groups.FirstOrDefault(g => g.Id == group.Id)?.ShortcutIds.ToList() ?? new List<Guid>();
+            var choice = _ui.Choose("Export", "What do you want to export?",
+                new[] { $"_All shortcuts ({_all.Count})", $"The group '{group.Name}' ({members.Count})" }, 1);
             if (choice is null) return;
-            if (choice == 1) ids = selected.Select(i => i.Id).ToList();
+            if (choice == 1)
+            {
+                ids = members;
+                groupIds = new[] { group.Id };
+            }
+        }
+        else
+        {
+            var selected = (_selection.Count > 0 ? _selection : SelectedItem is { } s ? new[] { s } : Array.Empty<ShortcutItemViewModel>())
+                .Where(i => i.IsSupported).ToList();
+            if (selected.Count > 0 && selected.Count < _all.Count)
+            {
+                var choice = _ui.Choose("Export", "Which shortcuts do you want to export?",
+                    new[] { $"_All shortcuts ({_all.Count})", $"_Selected shortcuts ({selected.Count})" });
+                if (choice is null) return;
+                if (choice == 1) ids = selected.Select(i => i.Id).ToList();
+            }
         }
         var file = _ui.PickSaveFile("Export shortcuts", LibraryFileFilter, AppPaths.LibraryFileName);
         if (file is null) return;
         var library = _library.DeepClone();
         try
         {
-            await Task.Run(() => Exporter.ExportToFile(library, file, ids));
+            await Task.Run(() => Exporter.ExportToFile(library, file, ids, groupIds));
             var count = ids?.Count ?? library.Shortcuts.Count;
             SetStatus(StatusKind.Success, $"Exported {count} shortcut{(count == 1 ? "" : "s")} to {file}.");
         }

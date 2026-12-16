@@ -17,6 +17,8 @@ public sealed record LocalSettings
     public Theme Theme { get; init; } = Theme.System;
     /// <summary>Check GitHub for a newer release at startup (§10.6). Missing in older files = on.</summary>
     public bool CheckForUpdates { get; init; } = true;
+    /// <summary>Groups collapsed in the main list on this machine (§6.7). A view preference, never synced.</summary>
+    public IReadOnlyList<Guid> CollapsedGroups { get; init; } = [];
 }
 
 /// <summary>Loads and atomically saves <c>settings.json</c> in the local data folder.</summary>

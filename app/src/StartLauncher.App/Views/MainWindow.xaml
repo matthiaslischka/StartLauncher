@@ -49,8 +49,10 @@
                        RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="STARTLAUNCHER logo" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Shortcuts" FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding CountText}" Style="{StaticResource SecondaryText}" FontSize="12"
-                               Visibility="{Binding IsReady, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Style="{StaticResource SecondaryText}" FontSize="12"
+                               Visibility="{Binding IsReady, Converter={StaticResource BoolToVisibility}}">
+                        <Run Text="{Binding CountText, Mode=OneWay}" /><Run Text="  ·  drag to reorder or into groups, right-click for more" />
+                    </TextBlock>
                 </StackPanel>
             </StackPanel>
 
@@ -111,9 +113,18 @@
                         <AccessText Text="From te_mplate…" />
                     </StackPanel>
                 </Button>
+                <Button Command="{Binding NewGroupCommand}" Padding="12,6,14,6" Margin="6,0,0,0"
+                        ToolTip="Create a group, then drag shortcuts onto its header (or right-click a shortcut → Move to group). The group name is appended to their Start Menu names: 'taskboard' in group 'oebb' becomes 'taskboard oebb'."
+                        AutomationProperties.Name="New group">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8F4;" Style="{StaticResource GlyphText}" Margin="0,0,8,0"
+                                   Foreground="{DynamicResource BrandAccentBrush}" />
+                        <AccessText Text="New _group" />
+                    </StackPanel>
+                </Button>
                 <Border Style="{StaticResource ToolbarSeparator}" />
                 <Button Style="{StaticResource SubtleButton}" Command="{Binding EditCommand}"
-                        ToolTip="Edit the selected shortcut (Enter)" AutomationProperties.Name="Edit">
+                        ToolTip="Edit the selected shortcut, or rename the selected group (Enter / F2)" AutomationProperties.Name="Edit">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE70F;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
                         <AccessText Text="_Edit" />
@@ -134,6 +145,27 @@
                         <AccessText Text="{Binding ToggleText}" />
                     </StackPanel>
                 </Button>
+                <Button x:Name="MoveToGroupButton" Style="{StaticResource SubtleButton}" Click="MoveToGroupButton_Click"
+                        IsEnabled="{Binding CanEdit}"
+                        ToolTip="Put the selected shortcuts into a group, or take them out with (none)"
+                        AutomationProperties.Name="Move to group">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8DE;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                        <AccessText Text="Move to g_roup" />
+                        <TextBlock Text="&#xE70D;" Style="{StaticResource GlyphText}" FontSize="9" Margin="6,2,0,0" />
+                    </StackPanel>
+                    <Button.ContextMenu>
+                        <ContextMenu ItemsSource="{Binding MoveTargets}">
+                            <ContextMenu.ItemContainerStyle>
+                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                    <Setter Property="Header" Value="{Binding Label}" />
+                                    <Setter Property="Command" Value="{Binding Command}" />
+                                    <Setter Property="CommandParameter" Value="{Binding}" />
+                                </Style>
+                            </ContextMenu.ItemContainerStyle>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
                 <Button Style="{StaticResource SubtleButton}" Command="{Binding TestCommand}"
                         ToolTip="Run the saved shortcut now (F5)" AutomationProperties.Name="Test">
                     <StackPanel Orientation="Horizontal">
@@ -143,7 +175,7 @@
                     </StackPanel>
                 </Button>
                 <Button Style="{StaticResource SubtleButton}" Command="{Binding DeleteCommand}"
-                        ToolTip="Delete the selected shortcuts (Del)" AutomationProperties.Name="Delete">
+                        ToolTip="Delete the selected shortcuts (Del). On a group: deletes the group and keeps its shortcuts." AutomationProperties.Name="Delete">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE74D;" Style="{StaticResource GlyphText}" Margin="0,0,8,0"
                                    Foreground="{DynamicResource DangerBrush}" />
@@ -152,6 +184,13 @@
                 </Button>
             </WrapPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SubtleButton}" Command="{Binding SortAllCommand}"
+                        ToolTip="Sort the whole list by name (asks first)" AutomationProperties.Name="Sort A to Z">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8CB;" Style="{StaticResource GlyphText}" Margin="0,0,8,0" />
+                        <AccessText Text="S_ort A–Z" />
+                    </StackPanel>
+                </Button>
                 <Button Style="{StaticResource SubtleButton}" Command="{Binding ImportCommand}"
                         ToolTip="Import shortcuts from a file" AutomationProperties.Name="Import">
                     <StackPanel Orientation="Horizontal">
@@ -227,8 +266,15 @@
                     Visibility="{Binding IsReady, Converter={StaticResource BoolToVisibility}}">
                 <Grid>
                     <ListView x:Name="ShortcutList"
-                              ItemsSource="{Binding Items}"
-                              SelectedItem="{Binding SelectedItem}"
+                              ItemsSource="{Binding Rows}"
+                              SelectedItem="{Binding SelectedRow}"
+                              AllowDrop="True"
+                              PreviewMouseLeftButtonDown="ShortcutList_PreviewMouseLeftButtonDown"
+                              PreviewMouseMove="ShortcutList_PreviewMouseMove"
+                              PreviewKeyDown="ShortcutList_PreviewKeyDown"
+                              DragOver="ShortcutList_DragOver"
+                              DragLeave="ShortcutList_DragLeave"
+                              Drop="ShortcutList_Drop"
                               SelectionMode="Extended"
                               SelectionChanged="ShortcutList_SelectionChanged"
                               HorizontalContentAlignment="Stretch"
@@ -244,14 +290,109 @@
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                                <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="Margin" Value="0,1" />
                                 <EventSetter Event="MouseDoubleClick" Handler="ShortcutItem_DoubleClick" />
                             </Style>
                         </ListView.ItemContainerStyle>
-                        <ListView.ItemTemplate>
+                        <ListView.Resources>
+                            <!-- Group header row (§6.7) -->
+                            <DataTemplate DataType="{x:Type vm:GroupRowViewModel}">
+                                <Grid Margin="0,8,2,3" Background="Transparent"
+                                      Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                      ToolTip="{Binding HelpText}">
+                                    <Grid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="_Rename group…" InputGestureText="F2"
+                                                      Command="{Binding PlacementTarget.Tag.RenameGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="_Collapse / expand" InputGestureText="Space"
+                                                      Command="{Binding PlacementTarget.Tag.ToggleGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="_Sort this group A–Z"
+                                                      Command="{Binding PlacementTarget.Tag.SortGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding}" />
+                                            <Separator />
+                                            <MenuItem Header="Move _up" InputGestureText="Alt+Up"
+                                                      Command="{Binding PlacementTarget.Tag.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            <MenuItem Header="Move _down" InputGestureText="Alt+Down"
+                                                      Command="{Binding PlacementTarget.Tag.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            <Separator />
+                                            <MenuItem Header="_Delete group (keeps its shortcuts)" InputGestureText="Del"
+                                                      Command="{Binding PlacementTarget.Tag.DeleteGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding}" />
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Style="{StaticResource SubtleButton}" Padding="6,4" Margin="0,0,6,0" Focusable="False"
+                                            Command="{Binding DataContext.ToggleGroupCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                            CommandParameter="{Binding}" ToolTip="Collapse or expand (Space)"
+                                            AutomationProperties.Name="{Binding Name, StringFormat='Collapse or expand {0}'}">
+                                        <TextBlock Text="{Binding Chevron}" Style="{StaticResource GlyphText}" FontSize="12" />
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Text="&#xE8B7;" Style="{StaticResource GlyphText}" FontSize="16"
+                                               Margin="0,0,8,0" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource BrandAccentBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                                        <Border CornerRadius="9" Padding="8,1" Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding CountText}" FontSize="12" />
+                                        </Border>
+                                        <TextBlock Text="{Binding HintText}" Style="{StaticResource SecondaryText}" FontSize="12"
+                                                   Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+
+                            <!-- Shortcut row -->
                             <DataTemplate DataType="{x:Type vm:ShortcutItemViewModel}">
-                                <Grid Margin="2,7">
+                                <Grid Margin="2,7" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}">
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Style.Triggers>
+                                                <!-- Shortcuts in a group are indented under their header -->
+                                                <DataTrigger Binding="{Binding IsGrouped}" Value="True">
+                                                    <Setter Property="Margin" Value="30,7,2,7" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <Grid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="_Edit…" InputGestureText="Enter"
+                                                      Command="{Binding PlacementTarget.Tag.EditCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            <MenuItem Header="D_uplicate"
+                                                      Command="{Binding PlacementTarget.Tag.DuplicateCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            <MenuItem Header="_Test" InputGestureText="F5"
+                                                      Command="{Binding PlacementTarget.Tag.TestCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            <Separator />
+                                            <MenuItem Header="Move to _group"
+                                                      ItemsSource="{Binding PlacementTarget.Tag.MoveTargets, RelativeSource={RelativeSource AncestorType=ContextMenu}}">
+                                                <MenuItem.ItemContainerStyle>
+                                                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                        <Setter Property="Header" Value="{Binding Label}" />
+                                                        <Setter Property="Command" Value="{Binding Command}" />
+                                                        <Setter Property="CommandParameter" Value="{Binding}" />
+                                                    </Style>
+                                                </MenuItem.ItemContainerStyle>
+                                            </MenuItem>
+                                            <MenuItem Header="Move _up" InputGestureText="Alt+Up"
+                                                      Command="{Binding PlacementTarget.Tag.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            <MenuItem Header="Move _down" InputGestureText="Alt+Down"
+                                                      Command="{Binding PlacementTarget.Tag.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                            <Separator />
+                                            <MenuItem Header="De_lete" InputGestureText="Del"
+                                                      Command="{Binding PlacementTarget.Tag.DeleteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -287,7 +428,8 @@
 
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"
-                                                       TextTrimming="CharacterEllipsis" />
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding StartMenuName, StringFormat='Start Menu name: {0}'}" />
                                             <TextBlock Text="{Binding Target}" Style="{StaticResource SecondaryText}" FontSize="12.5"
                                                        FontFamily="{StaticResource MonoFont}"
                                                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
@@ -325,7 +467,7 @@
                                               AutomationProperties.Name="{Binding Name, StringFormat='Enabled: {0}'}" />
                                 </Grid>
                             </DataTemplate>
-                        </ListView.ItemTemplate>
+                        </ListView.Resources>
                     </ListView>
 
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440"

@@ -50,6 +50,7 @@ public sealed partial class EditorViewModel : ObservableObject
     };
 
     private readonly Func<IEnumerable<Shortcut>> _library;
+    private readonly Func<ShortcutLibrary?>? _layoutLibrary;
     private readonly IUiServices _ui;
     private readonly Func<Shortcut, bool, Task<LibrarySaveResult>> _save;
     private readonly HashSet<string> _touched = new(StringComparer.Ordinal);
@@ -62,14 +63,20 @@ public sealed partial class EditorViewModel : ObservableObject
     /// <param name="library">The current library shortcuts (for name uniqueness).</param>
     /// <param name="startEntryNames">Other Start entries (for the amber warning); may still be running.</param>
     /// <param name="save">Saves the built shortcut (bool = create) and returns the store result.</param>
+    /// <param name="layoutLibrary">The whole library incl. layout; when given, uniqueness is checked on Start Menu names.</param>
+    /// <param name="groupName">The group the shortcut is in (null = ungrouped); its name is appended in the Start Menu.</param>
     public EditorViewModel(
         Shortcut shortcut,
         bool isNew,
         Func<IEnumerable<Shortcut>> library,
         Task<IReadOnlyList<string>>? startEntryNames,
         IUiServices ui,
-        Func<Shortcut, bool, Task<LibrarySaveResult>> save)
+        Func<Shortcut, bool, Task<LibrarySaveResult>> save,
+        Func<ShortcutLibrary?>? layoutLibrary = null,
+        string? groupName = null)
     {
+        _layoutLibrary = layoutLibrary;
+        GroupName = string.IsNullOrWhiteSpace(groupName) ? null : groupName.Trim();
         if (shortcut is UnsupportedShortcut) throw new ArgumentException("Unsupported shortcuts cannot be edited.", nameof(shortcut));
         _template = shortcut.Clone();
         IsNew = isNew;
@@ -94,6 +101,30 @@ public sealed partial class EditorViewModel : ObservableObject
 
     public bool IsNew { get; }
     public string Title { get; }
+
+    /// <summary>The group the shortcut is in, or null.</summary>
+    public string? GroupName { get; }
+
+    /// <summary>The name shown in the Start Menu: the name, plus the group name for grouped shortcuts (§6.7).</summary>
+    public string StartMenuName
+        => string.IsNullOrWhiteSpace(Name) ? "" : ShortcutLibrary.StartMenuName(ShortcutValidator.NormalizeName(Name), GroupName);
+
+    /// <summary>Header line: "Start Menu entry: taskboard oebb (name + group 'oebb')".</summary>
+    public string StartMenuText
+        => StartMenuName.Length == 0 ? ""
+            : GroupName is null ? $"Start Menu entry: {StartMenuName}"
+            : $"Start Menu entry: {StartMenuName}  (name + group '{GroupName}')";
+
+    partial void OnNameChanged(string value)
+    {
+        OnPropertyChanged(nameof(StartMenuName));
+        OnPropertyChanged(nameof(StartMenuText));
+    }
+
+    private ValidationResult ValidateShortcut(Shortcut s)
+        => _layoutLibrary?.Invoke() is { } lib
+            ? ShortcutValidator.Validate(s, lib, GroupName, _startEntryNames)
+            : ShortcutValidator.Validate(s, _library(), _startEntryNames);
 
     /// <summary>Set after a successful save.</summary>
     public Guid? SavedId { get; private set; }
@@ -381,7 +412,7 @@ public sealed partial class EditorViewModel : ObservableObject
     public void Revalidate()
     {
         var s = BuildShortcut();
-        var result = ShortcutValidator.Validate(s, _library(), _startEntryNames);
+        var result = ValidateShortcut(s);
         var envErrors = IsScript
             ? ShortcutValidator.ValidateEnvironmentKeys(Environment.Select(r => r.Key?.Trim() ?? ""))
             : Array.Empty<string>();
@@ -410,7 +441,7 @@ public sealed partial class EditorViewModel : ObservableObject
     /// <summary>All current validation errors (for tests and the save summary).</summary>
     public IReadOnlyList<string> CurrentErrors()
     {
-        var result = ShortcutValidator.Validate(BuildShortcut(), _library(), _startEntryNames);
+        var result = ValidateShortcut(BuildShortcut());
         var list = result.Errors.Where(e => e.Field != ShortcutFields.Environment).Select(e => e.Message).ToList();
         if (IsScript) list.AddRange(ShortcutValidator.ValidateEnvironmentKeys(Environment.Select(r => r.Key?.Trim() ?? "")));
         return list;
