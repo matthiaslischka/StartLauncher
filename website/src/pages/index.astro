@@ -75,7 +75,10 @@ const jsonLd = {
   image: `${site.domain}/assets/og-image.jpg`,
   license: 'https://opensource.org/licenses/MIT',
   isAccessibleForFree: true,
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', description: 'Free for private, non-commercial use' },
+  offers: [
+    { '@type': 'Offer', name: 'Personal', price: '0', priceCurrency: 'EUR', description: 'Free for private, non-commercial use. All features, no key, no registration.' },
+    { '@type': 'Offer', name: 'Commercial', price: site.price.replace(/[^0-9.]/g, ''), priceCurrency: 'EUR', description: 'One-time, perpetual commercial license per seat (one person, all of their PCs), plus VAT where applicable. Honor system: every feature works without it.', url: `${site.domain}/license.html` },
+  ],
   author: { '@type': 'Person', name: site.author, url: site.authorUrl },
   sameAs: [site.github],
 };
@@ -135,7 +138,7 @@ const jsonLd = {
         <div class="section-head story-head">
           <p class="eyebrow">How it works</p>
           <h2 id="story-title">Define a shortcut once. Open it from Start forever.</h2>
-          <p>Start Launcher is a small Windows app for your named shortcuts. It writes them into the Start Menu, then gets out of the way.</p>
+          <p>Start Launcher is a free, open-source app for Windows 10 and 11 that turns named URLs, apps, files, folders and CMD or PowerShell scripts into real Start Menu entries. It writes them into the Start Menu, then gets out of the way.</p>
         </div>
 
         <ol class="story-steps">

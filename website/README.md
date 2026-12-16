@@ -16,13 +16,14 @@ src/layouts/Base.astro  <head>, Open Graph tags, header/nav, footer (shared by e
 src/pages/index.astro   landing: hero, scroll story (5 steps, sticky app stage), full-screen demo video, features, statement + pricing teaser
 src/components/         Shot (themed screenshot), TypeIcon (type glyphs), StartMenuScene (.lnk folder mock for story step 5)
 src/pages/docs.astro    documentation (install, types, scripts, templates, sync, recovery, settings, troubleshooting, ...)
-src/pages/faq.astro     20 questions in <details> accordions
+src/pages/faq.astro     23 questions in <details> accordions, from one data array (also emitted as FAQPage JSON-LD)
 src/pages/download.astro GitHub Releases + winget, requirements, SHA-256 check, install/upgrade/uninstall, pricing
 src/pages/license.astro MIT license, honor-system commercial license, third-party components
 src/pages/privacy.astro app and website privacy
 src/pages/legal.astro   legal notice (Impressum, § 5 ECG / § 25 MedienG), from matthiaslischka.at
 src/pages/404.astro     page not found (GitHub Pages serves it for missing URLs; noindex, <base> to the site root)
 src/pages/sitemap.xml.ts sitemap.xml: canonical URLs of the indexable pages (add new pages here)
+src/pages/llms.txt.ts   llms.txt: plain-text facts and page links for AI assistants (keep in step with the pages)
 public/styles.css       shared styles; light/dark tokens on :root
 public/site.js          theme toggle (localStorage, try/catch), mobile menu, scroll story + reveal-on-scroll, screenshot and video lightboxes
 public/assets/          logo.png, favicon.ico, demo.mp4, demo-poster.jpg, og-image.jpg (social preview, source: tools/og/og-image.html), screenshots/*-light.png / *-dark.png

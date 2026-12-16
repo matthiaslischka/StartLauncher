@@ -1,14 +1,123 @@
 ---
 import Base from '../layouts/Base.astro';
 import { site } from '../site.config';
+
+// Questions and answers, rendered below and mirrored as FAQPage JSON-LD (same text, tags
+// stripped), so the visible answers and the structured data cannot drift apart.
+// Answers are HTML; links are relative to the site root.
+const sections = [
+  {
+    id: 'general',
+    title: 'General',
+    items: [
+      { id: 'what', q: 'What does Start Launcher actually do?',
+        a: 'You define named shortcuts (a URL, an application, a file, a folder, or a CMD or PowerShell script). For each enabled one, Start Launcher writes a <code>.lnk</code> file into <code>%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\STARTLAUNCHER\\</code>. Windows Search indexes it like any installed app, so you press <kbd>Win</kbd>, type the name and press <kbd>Enter</kbd>.' },
+      { id: 'background', q: 'Does it run in the background?',
+        a: 'No. There is no service, tray icon, scheduled task, Run key or autostart entry. Start Launcher only runs while its window is open (and briefly during install or upgrade, to regenerate your entries). Once you close it, no Start Launcher process is running, and your shortcuts keep working, including after a restart: they are ordinary Start Menu shortcuts that point directly at the program, file, folder or generated script.' },
+      { id: 'store', q: 'Why isn’t it in the Microsoft Store?',
+        a: 'Store apps are packaged as MSIX, and MSIX redirects writes to <code>%APPDATA%</code> into a private location. The Start Menu entries Start Launcher generates would then be invisible to Windows. It is distributed through GitHub Releases instead, and a winget package is coming soon.' },
+      { id: 'vs-launchers', q: 'How is it different from PowerToys, Flow Launcher or Keypirinha?',
+        a: 'Those are keystroke launchers: a program runs in the background with its own hotkey and search window, and plugins add calculators, file search and more. Start Launcher uses the search Windows already has. It only writes Start Menu shortcuts, so nothing of it runs once you close it. The trade-off: it does one thing, named shortcuts, and has no plugins.' },
+    ],
+  },
+  {
+    id: 'start-menu',
+    title: 'Start Menu how-tos',
+    items: [
+      { id: 'add-website', q: 'How do I add a website to the Windows 11 Start Menu?',
+        a: 'Without extra software: create an internet shortcut on the desktop (right-click → New → Shortcut, enter the URL), give it a name and move it into <code>%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\</code>. Windows Search then finds it by that name. With Start Launcher: <kbd>Ctrl</kbd>+<kbd>N</kbd>, choose <strong>URL</strong>, enter a name and the address, save. Start Launcher writes the Start Menu entry right away. See <a href="docs.html#types">Shortcut types</a>.' },
+      { id: 'run-script', q: 'How do I run a PowerShell or CMD script from the Start Menu?',
+        a: 'Without extra software: save the script as a file, create a shortcut with the target <code>powershell.exe -ExecutionPolicy Bypass -File "C:\\path\\script.ps1"</code> (or the <code>.cmd</code> file itself) and move it into <code>%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\</code>. With Start Launcher: choose <strong>Script</strong>, pick CMD or PowerShell and type the script into the editor, or start from a <a href="docs.html#templates">template</a>. It saves the script and creates the Start Menu entry for you. See <a href="docs.html#scripts">Script shortcuts</a>.' },
+      { id: 'name-search', q: 'Can I give an app a different name in Windows Search?',
+        a: 'Yes. Create an <strong>Application</strong> shortcut in Start Launcher, point it at the program and name it however you like, for example <code>notes</code> for a text editor. Windows Search finds the entry by your name, next to the app’s own entry.' },
+    ],
+  },
+  {
+    id: 'scripts',
+    title: 'Scripts',
+    items: [
+      { id: 'console', q: 'Why does a console window flash when I start a script shortcut?',
+        a: 'Script shortcuts launch <code>cmd.exe</code> or PowerShell directly, and Windows gives them a console window. This is expected. Set <strong>Window</strong> to <strong>Minimized</strong> to keep it out of the way, or turn on <strong>Keep window open after finish</strong> if you want to read the output.' },
+      { id: 'hidden', q: 'Can I run a script completely hidden?',
+        a: 'No. Hiding the console would need a helper program (a VBS or launcher shim) between the Start Menu and your script. Start Launcher avoids that on purpose, so your shortcuts never depend on it. Only Normal and Minimized are supported.' },
+      { id: 'bash', q: 'Can I use Bash (Git Bash or WSL)?',
+        a: 'Not as a shell of its own. Script shortcuts support CMD and PowerShell. To run Bash, create a CMD or PowerShell script that calls <code>bash.exe</code> or <code>wsl.exe</code>.' },
+      { id: 'policy', q: 'Will my execution policy block PowerShell scripts?',
+        a: 'No. Each PowerShell shortcut runs with <code>-ExecutionPolicy Bypass</code> for that one process. Start Launcher never changes your machine or user execution policy. Your profile is not loaded unless you tick <strong>Load PowerShell profile</strong>.' },
+      { id: 'uac', q: 'Why do I get a UAC prompt every time I launch a shortcut?',
+        a: 'That shortcut has <strong>Run as administrator</strong> turned on. Windows then asks for permission on every launch. That is intended: Start Launcher never elevates anything automatically and never runs as administrator itself. Turn the option off if the action doesn’t need it.' },
+      { id: 'arguments', q: 'Can a shortcut ask for input when I launch it?',
+        a: 'No. Arguments are fixed per shortcut, because a launch from Start can’t pass arguments. If you need variants, create several shortcuts, or let the script itself prompt (for example with <code>set /p</code> or <code>Read-Host</code>) and keep the window open.' },
+      { id: 'secrets', q: 'Can I store passwords or API tokens in a shortcut?',
+        a: 'Please don’t. Environment variables and script text are stored as plain text in your library, its backups, exports and any synced copy. Start Launcher has no secret storage.' },
+    ],
+  },
+  {
+    id: 'sync',
+    title: 'Sync and data',
+    items: [
+      { id: 'sync-pcs', q: 'Can I sync my shortcuts between PCs?',
+        a: 'Yes. All shortcuts, icons included, live in one file, <code>startlauncher.json</code>. Move it into a Dropbox or OneDrive folder via <strong>Settings → Library location → Change…</strong> on the first PC, then pick the same folder on the others. Use variables such as <code>%USERPROFILE%</code> in paths so the same shortcut works on PCs with different user names. See <a href="docs.html#sync">Syncing between PCs</a>.' },
+      { id: 'sync-delay', q: 'I changed a shortcut on my laptop. Why doesn’t my desktop have it yet?',
+        a: 'Because nothing runs in the background, a synced change reaches a PC’s Start Menu only when Start Launcher is next opened there. While the app is open it picks up changes right away. Open it once on the other PC; you can close it again immediately. This is a deliberate trade-off for having no background process.' },
+      { id: 'offline', q: 'What happens if Dropbox is offline or the library can’t be read?',
+        a: 'Start Launcher changes nothing. Your existing Start Menu entries stay and keep working. The app shows the path with <strong>Retry</strong>, <strong>Choose another location…</strong>, <strong>Restore from backup…</strong> and <strong>Create a new empty library here</strong>. It never creates an empty library or removes entries on its own.' },
+      { id: 'versions', q: 'What if my PCs run different Start Launcher versions?',
+        a: 'An older version that finds a library saved by a newer one opens it read-only. It still creates the Start Menu entries it understands, never writes the file, and asks you to update before editing. Unknown data is always kept.' },
+    ],
+  },
+  {
+    id: 'install',
+    title: 'Install and privacy',
+    items: [
+      { id: 'admin', q: 'Do I need admin rights?',
+        a: 'No. Start Launcher installs per user into <code>%LOCALAPPDATA%\\Programs\\STARTLAUNCHER\\</code> and writes only to your own profile.' },
+      { id: 'telemetry', q: 'Is there telemetry? Does it need internet access?',
+        a: 'No telemetry, no accounts, no license check, and everything works offline. The only network call the app makes on its own is a check at startup for a newer version on GitHub, which you can turn off in the settings. Apart from that it opens only the URLs you chose and the Buy link, in your browser. See <a href="privacy.html">Privacy</a>.' },
+      { id: 'uninstall', q: 'How do I uninstall but keep my shortcuts?',
+        a: 'Uninstall from Windows Settings → Apps → Installed apps. All generated Start Menu entries, scripts and icons are removed in any case. When asked <strong>“Keep your shortcut library and settings?”</strong>, choose Keep (the default). If you reinstall later, all your shortcuts come back. A library stored outside <code>%LOCALAPPDATA%\\STARTLAUNCHER\\</code>, for example in Dropbox, is never deleted, even if you choose to remove your data.' },
+    ],
+  },
+  {
+    id: 'licensing',
+    title: 'Licensing',
+    items: [
+      { id: 'free', q: 'Is it free?',
+        a: `For personal, non-commercial use, yes: no key, no registration. If you use it for paid work, please buy a one-time, perpetual commercial license: ${site.price} per seat. It is an honor system. All features work for everyone either way; there is no activation, no online check and no reminder dialog.` },
+      { id: 'commercial', q: 'What counts as commercial use?',
+        a: 'Any use in connection with paid work. If Start Launcher helps you do your job, it is commercial use. One seat covers one person, on all of that person’s PCs. See the <a href="license.html">license page</a>.' },
+      { id: 'license-file', q: 'How does the license file work?',
+        a: 'After buying you receive a signed license file. Load it in <strong>Settings → License → Load license file…</strong>. The app checks the signature offline and shows “Commercial license — licensed to …”. An invalid file is rejected and nothing else changes.' },
+    ],
+  },
+];
+
+const plain = (html: string) =>
+  html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  url: `${site.domain}/faq.html`,
+  mainEntity: sections.flatMap((s) =>
+    s.items.map((it) => ({
+      '@type': 'Question',
+      name: plain(it.q),
+      url: `${site.domain}/faq.html#${it.id}`,
+      acceptedAnswer: { '@type': 'Answer', text: plain(it.a) },
+    })),
+  ),
+};
 ---
 <Base
   page="faq.html"
   title="Start Launcher FAQ: scripts, sync, admin rights, licensing"
-  description="Answers about Start Launcher: background processes, console windows, Bash, admin rights, syncing between PCs, offline libraries, telemetry, uninstalling and licensing."
+  description="Answers about Start Launcher: adding websites and scripts to the Start Menu, background processes, console windows, Bash, admin rights, syncing between PCs, offline libraries, telemetry, uninstalling and licensing."
   ogTitle="Start Launcher FAQ"
   ogDescription="Does it run in the background? Why does a console flash? Can I sync between PCs? Is it free?"
 >
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
+
   <div class="container">
     <div class="page-head">
       <h1>Frequently asked questions</h1>
@@ -16,156 +125,19 @@ import { site } from '../site.config';
     </div>
 
     <div class="faq">
-      <h2 id="general">General</h2>
-
-      <details id="what">
-        <summary>What does Start Launcher actually do?</summary>
-        <div class="answer">
-          <p>You define named shortcuts (a URL, an application, a file, a folder, or a CMD or PowerShell script). For each enabled one, Start Launcher writes a <code>.lnk</code> file into <code>%APPDATA%\Microsoft\Windows\Start Menu\Programs\STARTLAUNCHER\</code>. Windows Search indexes it like any installed app, so you press <kbd>Win</kbd>, type the name and press <kbd>Enter</kbd>.</p>
-        </div>
-      </details>
-
-      <details id="background">
-        <summary>Does it run in the background?</summary>
-        <div class="answer">
-          <p>No. There is no service, tray icon, scheduled task, Run key or autostart entry. Start Launcher only runs while its window is open (and briefly during install or upgrade, to regenerate your entries). Once you close it, no Start Launcher process is running, and your shortcuts keep working, including after a restart: they are ordinary Start Menu shortcuts that point directly at the program, file, folder or generated script.</p>
-        </div>
-      </details>
-
-
-      <details id="store">
-        <summary>Why isn’t it in the Microsoft Store?</summary>
-        <div class="answer">
-          <p>Store apps are packaged as MSIX, and MSIX redirects writes to <code>%APPDATA%</code> into a private location. The Start Menu entries Start Launcher generates would then be invisible to Windows. It is distributed through GitHub Releases instead, and a winget package is coming soon.</p>
-        </div>
-      </details>
-
-      <h2 id="scripts">Scripts</h2>
-
-      <details id="console">
-        <summary>Why does a console window flash when I start a script shortcut?</summary>
-        <div class="answer">
-          <p>Script shortcuts launch <code>cmd.exe</code> or PowerShell directly, and Windows gives them a console window. This is expected. Set <strong>Window</strong> to <strong>Minimized</strong> to keep it out of the way, or turn on <strong>Keep window open after finish</strong> if you want to read the output.</p>
-        </div>
-      </details>
-
-      <details id="hidden">
-        <summary>Can I run a script completely hidden?</summary>
-        <div class="answer">
-          <p>No. Hiding the console would need a helper program (a VBS or launcher shim) between the Start Menu and your script. Start Launcher avoids that on purpose, so your shortcuts never depend on it. Only Normal and Minimized are supported.</p>
-        </div>
-      </details>
-
-      <details id="bash">
-        <summary>Can I use Bash (Git Bash or WSL)?</summary>
-        <div class="answer">
-          <p>Not as a shell of its own. Script shortcuts support CMD and PowerShell. To run Bash, create a CMD or PowerShell script that calls <code>bash.exe</code> or <code>wsl.exe</code>.</p>
-        </div>
-      </details>
-
-      <details id="policy">
-        <summary>Will my execution policy block PowerShell scripts?</summary>
-        <div class="answer">
-          <p>No. Each PowerShell shortcut runs with <code>-ExecutionPolicy Bypass</code> for that one process. Start Launcher never changes your machine or user execution policy. Your profile is not loaded unless you tick <strong>Load PowerShell profile</strong>.</p>
-        </div>
-      </details>
-
-      <details id="uac">
-        <summary>Why do I get a UAC prompt every time I launch a shortcut?</summary>
-        <div class="answer">
-          <p>That shortcut has <strong>Run as administrator</strong> turned on. Windows then asks for permission on every launch. That is intended: Start Launcher never elevates anything automatically and never runs as administrator itself. Turn the option off if the action doesn’t need it.</p>
-        </div>
-      </details>
-
-      <details id="arguments">
-        <summary>Can a shortcut ask for input when I launch it?</summary>
-        <div class="answer">
-          <p>No. Arguments are fixed per shortcut, because a launch from Start can’t pass arguments. If you need variants, create several shortcuts, or let the script itself prompt (for example with <code>set /p</code> or <code>Read-Host</code>) and keep the window open.</p>
-        </div>
-      </details>
-
-      <details id="secrets">
-        <summary>Can I store passwords or API tokens in a shortcut?</summary>
-        <div class="answer">
-          <p>Please don’t. Environment variables and script text are stored as plain text in your library, its backups, exports and any synced copy. Start Launcher has no secret storage.</p>
-        </div>
-      </details>
-
-      <h2 id="sync">Sync and data</h2>
-
-      <details id="sync-pcs">
-        <summary>Can I sync my shortcuts between PCs?</summary>
-        <div class="answer">
-          <p>Yes. All shortcuts, icons included, live in one file, <code>startlauncher.json</code>. Move it into a Dropbox or OneDrive folder via <strong>Settings → Library location → Change…</strong> on the first PC, then pick the same folder on the others. Use variables such as <code>%USERPROFILE%</code> in paths so the same shortcut works on PCs with different user names. See <a href="docs.html#sync">Syncing between PCs</a>.</p>
-        </div>
-      </details>
-
-      <details id="sync-delay">
-        <summary>I changed a shortcut on my laptop. Why doesn’t my desktop have it yet?</summary>
-        <div class="answer">
-          <p>Because nothing runs in the background, a synced change reaches a PC’s Start Menu only when Start Launcher is next opened there. While the app is open it picks up changes right away. Open it once on the other PC; you can close it again immediately. This is a deliberate trade-off for having no background process.</p>
-        </div>
-      </details>
-
-      <details id="offline">
-        <summary>What happens if Dropbox is offline or the library can’t be read?</summary>
-        <div class="answer">
-          <p>Start Launcher changes nothing. Your existing Start Menu entries stay and keep working. The app shows the path with <strong>Retry</strong>, <strong>Choose another location…</strong>, <strong>Restore from backup…</strong> and <strong>Create a new empty library here</strong>. It never creates an empty library or removes entries on its own.</p>
-        </div>
-      </details>
-
-      <details id="versions">
-        <summary>What if my PCs run different Start Launcher versions?</summary>
-        <div class="answer">
-          <p>An older version that finds a library saved by a newer one opens it read-only. It still creates the Start Menu entries it understands, never writes the file, and asks you to update before editing. Unknown data is always kept.</p>
-        </div>
-      </details>
-
-      <h2 id="install">Install and privacy</h2>
-
-      <details id="admin">
-        <summary>Do I need admin rights?</summary>
-        <div class="answer">
-          <p>No. Start Launcher installs per user into <code>%LOCALAPPDATA%\Programs\STARTLAUNCHER\</code> and writes only to your own profile.</p>
-        </div>
-      </details>
-
-      <details id="telemetry">
-        <summary>Is there telemetry? Does it need internet access?</summary>
-        <div class="answer">
-          <p>No telemetry, no accounts, no license check, and everything works offline. The only network call the app makes on its own is a check at startup for a newer version on GitHub, which you can turn off in the settings. Apart from that it opens only the URLs you chose and the Buy link, in your browser. See <a href="privacy.html">Privacy</a>.</p>
-        </div>
-      </details>
-
-      <details id="uninstall">
-        <summary>How do I uninstall but keep my shortcuts?</summary>
-        <div class="answer">
-          <p>Uninstall from Windows Settings → Apps → Installed apps. All generated Start Menu entries, scripts and icons are removed in any case. When asked <strong>“Keep your shortcut library and settings?”</strong>, choose Keep (the default). If you reinstall later, all your shortcuts come back. A library stored outside <code>%LOCALAPPDATA%\STARTLAUNCHER\</code>, for example in Dropbox, is never deleted, even if you choose to remove your data.</p>
-        </div>
-      </details>
-
-      <h2 id="licensing">Licensing</h2>
-
-      <details id="free">
-        <summary>Is it free?</summary>
-        <div class="answer">
-          <p>For personal, non-commercial use, yes: no key, no registration. If you use it for paid work, please buy a one-time, perpetual commercial license: {site.price} per seat. It is an honor system. All features work for everyone either way; there is no activation, no online check and no reminder dialog.</p>
-        </div>
-      </details>
-
-      <details id="commercial">
-        <summary>What counts as commercial use?</summary>
-        <div class="answer">
-          <p>Any use in connection with paid work. If Start Launcher helps you do your job, it is commercial use. One seat covers one person, on all of that person’s PCs. See the <a href="license.html">license page</a>.</p>
-        </div>
-      </details>
-
-      <details id="license-file">
-        <summary>How does the license file work?</summary>
-        <div class="answer">
-          <p>After buying you receive a signed license file. Load it in <strong>Settings → License → Load license file…</strong>. The app checks the signature offline and shows “Commercial license — licensed to …”. An invalid file is rejected and nothing else changes.</p>
-        </div>
-      </details>
+      {sections.map((s) => (
+        <Fragment>
+          <h2 id={s.id}>{s.title}</h2>
+          {s.items.map((it) => (
+            <details id={it.id}>
+              <summary set:html={it.q} />
+              <div class="answer">
+                <p set:html={it.a} />
+              </div>
+            </details>
+          ))}
+        </Fragment>
+      ))}
     </div>
   </div>
 </Base>
