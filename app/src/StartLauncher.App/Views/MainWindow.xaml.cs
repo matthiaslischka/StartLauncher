@@ -253,7 +253,10 @@ public partial class MainWindow : Window
                 var after = y >= h / 2;
                 if (dragged is GroupRowViewModel && s.GroupId is { } gid)
                     return (new LayoutTarget.NextToGroup(gid, after), container, after ? DropAdorner.Kind.LineBelow : DropAdorner.Kind.LineAbove);
-                return (new LayoutTarget.NextToShortcut(s.Id, after), container, after ? DropAdorner.Kind.LineBelow : DropAdorner.Kind.LineAbove);
+                // Inside a group the line is indented into the group's box; at the top level it is full width.
+                return (new LayoutTarget.NextToShortcut(s.Id, after), container, s.IsGrouped
+                    ? (after ? DropAdorner.Kind.LineBelowInGroup : DropAdorner.Kind.LineAboveInGroup)
+                    : (after ? DropAdorner.Kind.LineBelow : DropAdorner.Kind.LineAbove));
         }
         return null;
     }
@@ -347,7 +350,10 @@ public partial class MainWindow : Window
 /// <summary>The drop indicator: a line above/below a row, or a box around a group header ("into this group").</summary>
 internal sealed class DropAdorner : Adorner
 {
-    public enum Kind { LineAbove, LineBelow, LineBelowTopLevel, Box }
+    public enum Kind { LineAbove, LineBelow, LineBelowTopLevel, LineAboveInGroup, LineBelowInGroup, Box }
+
+    /// <summary>Left offset of a line drawn inside a group's box: matches the members' indent.</summary>
+    private const double GroupIndent = 30;
 
     private readonly Pen _pen;
     private Kind _kind;
@@ -379,9 +385,22 @@ internal sealed class DropAdorner : Adorner
             case Kind.LineBelowTopLevel:
                 dc.DrawLine(_pen, new Point(4, size.Height - 1), new Point(size.Width - 4, size.Height - 1));
                 break;
+            case Kind.LineAboveInGroup:
+                DrawInGroupLine(dc, 1, size.Width);
+                break;
+            case Kind.LineBelowInGroup:
+                DrawInGroupLine(dc, size.Height - 1, size.Width);
+                break;
             case Kind.Box:
                 dc.DrawRoundedRectangle(null, _pen, new Rect(new Point(2, 2), new Size(Math.Max(0, size.Width - 4), Math.Max(0, size.Height - 4))), 6, 6);
                 break;
         }
+    }
+
+    /// <summary>An indented line with a small dot at its start, so it reads as "into this group".</summary>
+    private void DrawInGroupLine(DrawingContext dc, double y, double width)
+    {
+        dc.DrawLine(_pen, new Point(GroupIndent, y), new Point(width - 10, y));
+        dc.DrawEllipse(_pen.Brush, null, new Point(GroupIndent, y), 3.5, 3.5);
     }
 }

@@ -29,7 +29,7 @@ export const site = {
   copyrightYear: 2026,
 
   // Version used in example commands (checksum, installer file name)
-  exampleVersion: '2.2.0',
+  exampleVersion: '2.2.1',
 
   // Author: shown under the hero quote and in the footer, linked to the author's website
   author: 'Matthias Lischka',

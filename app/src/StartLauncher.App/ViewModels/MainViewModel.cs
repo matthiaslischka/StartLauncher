@@ -298,6 +298,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Raised after the rows were recreated (the view restores keyboard focus).</summary>
     public event Action? ItemsRebuilt;
 
+    /// <summary>Marks where each row sits in its group's box, so the view can draw one panel per group.</summary>
+    private void AssignBoxes()
+    {
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            var next = i + 1 < Rows.Count ? Rows[i + 1] : null;
+            Rows[i].Box = Rows[i] switch
+            {
+                GroupRowViewModel g => next is ShortcutItemViewModel { GroupId: { } n } && n == g.Id ? BoxPosition.Header : BoxPosition.Closed,
+                ShortcutItemViewModel { GroupId: { } gid } => next is ShortcutItemViewModel { GroupId: { } n2 } && n2 == gid ? BoxPosition.Middle : BoxPosition.Last,
+                _ => BoxPosition.None,
+            };
+        }
+    }
+
     private void ApplyFilter()
     {
         var selectedKey = SelectedRow?.Key;
@@ -332,6 +347,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
         }
         foreach (var item in _all.Where(i => i.Id == Guid.Empty && i.Matches(SearchText))) Rows.Add(item);
+        AssignBoxes();
         if (selectedKey is not null) SelectedRow = Rows.FirstOrDefault(r => r.Key == selectedKey);
         OnPropertyChanged(nameof(Items));
         OnPropertyChanged(nameof(GroupRows));

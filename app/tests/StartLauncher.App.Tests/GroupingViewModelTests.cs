@@ -55,6 +55,27 @@ public sealed class GroupingViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Rows_know_their_place_in_the_group_box()
+    {
+        var (vm, g) = await StartWithGroupAsync();
+        Assert.Equal([BoxPosition.Header, BoxPosition.Middle, BoxPosition.Last, BoxPosition.None], vm.Rows.Select(r => r.Box));
+
+        vm.SetGroupCollapsed(g.Id, true);
+        Assert.Equal([BoxPosition.Closed, BoxPosition.None], vm.Rows.Select(r => r.Box));
+
+        vm.SetGroupCollapsed(g.Id, false);
+        vm.SearchText = "mail"; // only one member visible: it closes the box
+        Assert.Equal([BoxPosition.Header, BoxPosition.Last], vm.Rows.Select(r => r.Box));
+
+        vm.SearchText = "";
+        _f.Ui.TextAnswer = "empty";
+        await vm.NewGroupCommand.ExecuteAsync(null);
+        var empty = vm.GroupRows.Single(r => r.Name == "empty");
+        Assert.Equal(BoxPosition.Closed, empty.Box);
+        Assert.True(empty.ShowDropHere);
+    }
+
+    [Fact]
     public async Task New_group_is_created_at_the_end()
     {
         var (vm, _) = await StartWithGroupAsync();

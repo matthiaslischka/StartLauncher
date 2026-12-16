@@ -75,6 +75,9 @@
             <SolidColorBrush x:Key="BrandAccentBrush" Color="#4F46E5" />
             <SolidColorBrush x:Key="BrandAccentTileBrush" Color="#1F4F46E5" />
             <SolidColorBrush x:Key="DangerBrush" Color="#C42B1C" />
+            <SolidColorBrush x:Key="GroupBoxBrush" Color="#09000000" />
+            <SolidColorBrush x:Key="GroupHeaderBrush" Color="#12000000" />
+            <SolidColorBrush x:Key="GroupBoxStrokeBrush" Color="#1A000000" />
 
             <!-- Colored tile behind a type glyph. DataContext must expose ColorKey (ShortcutItemViewModel). -->
             <Style x:Key="TypeTile" TargetType="Border">

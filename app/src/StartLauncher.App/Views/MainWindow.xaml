@@ -293,13 +293,82 @@
                                 <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="Margin" Value="0,1" />
+                                <Setter Property="Padding" Value="8,0" />
                                 <EventSetter Event="MouseDoubleClick" Handler="ShortcutItem_DoubleClick" />
+                                <!-- Each group is drawn as one tinted box (§10.1): the header row is its top
+                                     (a little stronger), the members are indented inside it, and the last member
+                                     closes it. The rows of a box touch; a gap follows every box. -->
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewItem">
+                                            <Border x:Name="Box" Background="Transparent" BorderThickness="0" CornerRadius="0"
+                                                    BorderBrush="{DynamicResource GroupBoxStrokeBrush}" SnapsToDevicePixels="True">
+                                                <Border x:Name="Bd" Background="Transparent" CornerRadius="5" Margin="2,1">
+                                                    <Grid>
+                                                        <Border x:Name="Pill" Width="3" Height="18" CornerRadius="1.5" Margin="1,0,0,0"
+                                                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                                Background="{DynamicResource BrandAccentBrush}" Visibility="Collapsed" />
+                                                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                                    </Grid>
+                                                </Border>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Box}" Value="Header">
+                                                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource GroupHeaderBrush}" />
+                                                    <Setter TargetName="Box" Property="BorderThickness" Value="1,1,1,0" />
+                                                    <Setter TargetName="Box" Property="CornerRadius" Value="8,8,0,0" />
+                                                    <Setter TargetName="Bd" Property="Margin" Value="3,3,3,2" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Box}" Value="Closed">
+                                                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource GroupHeaderBrush}" />
+                                                    <Setter TargetName="Box" Property="BorderThickness" Value="1" />
+                                                    <Setter TargetName="Box" Property="CornerRadius" Value="8" />
+                                                    <Setter TargetName="Bd" Property="Margin" Value="3" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Box}" Value="Middle">
+                                                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource GroupBoxBrush}" />
+                                                    <Setter TargetName="Box" Property="BorderThickness" Value="1,0,1,0" />
+                                                    <Setter TargetName="Bd" Property="Margin" Value="30,1,3,1" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Box}" Value="Last">
+                                                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource GroupBoxBrush}" />
+                                                    <Setter TargetName="Box" Property="BorderThickness" Value="1,0,1,1" />
+                                                    <Setter TargetName="Box" Property="CornerRadius" Value="0,0,8,8" />
+                                                    <Setter TargetName="Bd" Property="Margin" Value="30,1,3,4" />
+                                                </DataTrigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrandAccentTileBrush}" />
+                                                    <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Box}" Value="Header">
+                                        <Setter Property="Margin" Value="0,4,0,0" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Box}" Value="Closed">
+                                        <Setter Property="Margin" Value="0,4,0,8" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Box}" Value="Middle">
+                                        <Setter Property="Margin" Value="0" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Box}" Value="Last">
+                                        <Setter Property="Margin" Value="0,0,0,8" />
+                                    </DataTrigger>
+                                </Style.Triggers>
                             </Style>
                         </ListView.ItemContainerStyle>
                         <ListView.Resources>
                             <!-- Group header row (§6.7) -->
                             <DataTemplate DataType="{x:Type vm:GroupRowViewModel}">
-                                <Grid Margin="0,8,2,3" Background="Transparent"
+                                <Grid Margin="0,2" Background="Transparent"
                                       Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}"
                                       ToolTip="{Binding HelpText}">
                                     <Grid.ContextMenu>
@@ -330,6 +399,18 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <!-- Empty group: a dashed drop area inside the box -->
+                                    <Grid Grid.Row="1" Grid.ColumnSpan="4" Margin="22,8,0,2" MinHeight="40"
+                                          Visibility="{Binding ShowDropHere, Converter={StaticResource BoolToVisibility}}">
+                                        <Rectangle RadiusX="6" RadiusY="6" StrokeThickness="1.2" StrokeDashArray="4 3"
+                                                   Stroke="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        <TextBlock Text="Drag shortcuts here" Style="{StaticResource SecondaryText}" FontSize="12.5"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Grid>
                                     <Button Style="{StaticResource SubtleButton}" Padding="6,4" Margin="0,0,6,0" Focusable="False"
                                             Command="{Binding DataContext.ToggleGroupCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
                                             CommandParameter="{Binding}" ToolTip="Collapse or expand (Space)"
@@ -354,17 +435,8 @@
 
                             <!-- Shortcut row -->
                             <DataTemplate DataType="{x:Type vm:ShortcutItemViewModel}">
-                                <Grid Margin="2,7" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}">
-                                    <Grid.Style>
-                                        <Style TargetType="Grid">
-                                            <Style.Triggers>
-                                                <!-- Shortcuts in a group are indented under their header -->
-                                                <DataTrigger Binding="{Binding IsGrouped}" Value="True">
-                                                    <Setter Property="Margin" Value="30,7,2,7" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Grid.Style>
+                                <!-- In a group the row container indents it inside the group's box -->
+                                <Grid Margin="0,6" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}">
                                     <Grid.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem Header="_Edit…" InputGestureText="Enter"

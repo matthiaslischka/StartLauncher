@@ -114,6 +114,11 @@ public static class BrandPalette
         r["BrandAccentBrush"] = Brush(p.Accent);
         r["BrandAccentTileBrush"] = Brush(p.Accent, p.TileAlpha);
         r["DangerBrush"] = Brush(p.Danger);
+        // Group box (§10.1): one neutral tint for every group; the header a little stronger.
+        var ink = ReferenceEquals(p, Dark) ? Colors.White : Colors.Black;
+        r["GroupBoxBrush"] = Brush(ink, ReferenceEquals(p, Dark) ? (byte)0x0F : (byte)0x09);
+        r["GroupHeaderBrush"] = Brush(ink, ReferenceEquals(p, Dark) ? (byte)0x1C : (byte)0x12);
+        r["GroupBoxStrokeBrush"] = Brush(ink, ReferenceEquals(p, Dark) ? (byte)0x24 : (byte)0x1A);
         Type(r, "Url", p.Url, p.TileAlpha);
         Type(r, "App", p.App, p.TileAlpha);
         Type(r, "File", p.File, p.TileAlpha);

@@ -4,13 +4,37 @@ using StartLauncher.Core.Model;
 namespace StartLauncher.App.ViewModels;
 
 /// <summary>A row of the main list: a shortcut or a group header (§10.1).</summary>
-public abstract class ListRowViewModel
+public abstract class ListRowViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
+    private BoxPosition _box;
+
+    /// <summary>Where the row sits in its group's box (drawn as one tinted panel); set by the list.</summary>
+    public BoxPosition Box
+    {
+        get => _box;
+        set => SetProperty(ref _box, value);
+    }
+
     /// <summary>The shortcut id or the group id; used to keep the selection across rebuilds.</summary>
     public abstract Guid Key { get; }
     public abstract string AutomationName { get; }
     /// <summary>How to work with the row (tooltip / screen-reader help).</summary>
     public abstract string HelpText { get; }
+}
+
+/// <summary>How a row joins its group's box (§10.1).</summary>
+public enum BoxPosition
+{
+    /// <summary>Top level, outside any group.</summary>
+    None,
+    /// <summary>Header of an expanded group with members: top of the box.</summary>
+    Header,
+    /// <summary>Header of a collapsed or empty group: the whole box.</summary>
+    Closed,
+    /// <summary>A member with more members below.</summary>
+    Middle,
+    /// <summary>The last visible member: bottom of the box.</summary>
+    Last,
 }
 
 /// <summary>A group header row (§6.7): chevron, name and count. Immutable: rebuilt with the list.</summary>
@@ -33,11 +57,11 @@ public sealed class GroupRowViewModel : ListRowViewModel
     public bool IsCollapsed { get; }
     /// <summary>Segoe glyph: ChevronRight when collapsed, ChevronDown when expanded.</summary>
     public string Chevron => IsCollapsed ? "\uE76C" : "\uE70D";
+    /// <summary>Expanded and empty: the box shows a "Drag shortcuts here" drop area.</summary>
+    public bool ShowDropHere => Count == 0 && !IsCollapsed;
     public string CountText => DisabledCount > 0 ? $"{Count} ({DisabledCount} disabled)" : Count.ToString();
     /// <summary>Explains the naming rule right on the header; for an empty group, how to fill it.</summary>
-    public string HintText => Count == 0
-        ? "Empty: drag shortcuts here, or right-click a shortcut \u2192 Move to group"
-        : $"Start Menu: \u2039name\u203A {Name}";
+    public string HintText => $"Start Menu: \u2039name\u203A {Name}";
 
     public override string HelpText
         => "Group. Drag shortcuts onto this header to add them. Edit or F2 or double-click renames; Space collapses; "
