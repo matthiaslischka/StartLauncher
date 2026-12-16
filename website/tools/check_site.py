@@ -8,6 +8,7 @@ Checks every *.html file in dist/:
     (legal.html may also use mailto:/tel: and link to the WKO register and RIS; license.html
     and privacy.html may link to third-party licenses and GitHub's privacy statement)
   - every <img> has an alt attribute; every page has <title>, meta description, <main>
+  - legal.html carries <meta name="robots" content="noindex"> (it must never be indexed)
   - styles.css / site.js reference no external resources
 Exit code 0 = all good, 1 = problems found.
 """
@@ -39,6 +40,8 @@ ALLOWED_EXTERNAL = tuple(
 LEGAL_PAGE = "legal.html"
 LEGAL_EXTERNAL = ("https://firmen.wko.at/", "https://www.ris.bka.gv.at")
 LEGAL_SCHEMES = ("mailto:", "tel:")
+# Pages that must never show up in search engines.
+NOINDEX_PAGES = {LEGAL_PAGE}
 # Other pages that cite outside sources: the license page links the third-party licenses, the
 # privacy page the host's privacy statement.
 PAGE_EXTERNAL = {
@@ -56,6 +59,7 @@ class Page(HTMLParser):
         self.stack, self.errors, self.ids, self.refs = [], [], [], []
         self.tags = set()
         self.has_desc = False
+        self.robots = ""
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -68,6 +72,8 @@ class Page(HTMLParser):
             self.errors.append(f"line {self.getpos()[0]}: <img> without alt")
         if tag == "meta" and a.get("name") == "description" and a.get("content"):
             self.has_desc = True
+        if tag == "meta" and (a.get("name") or "").lower() == "robots":
+            self.robots = (a.get("content") or "").lower()
         for attr in ("href", "src", "poster"):
             if a.get(attr):
                 self.refs.append((tag, attr, a[attr], self.getpos()[0]))
@@ -121,6 +127,8 @@ def main():
                 p.errors.append(f"missing <{t}>")
         if not p.has_desc:
             p.errors.append("missing meta description")
+        if f.name in NOINDEX_PAGES and "noindex" not in p.robots:
+            p.errors.append('missing <meta name="robots" content="noindex">')
         problems += [f"{f.name}: {e}" for e in p.errors]
 
     checked = 0

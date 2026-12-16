@@ -10,9 +10,11 @@ interface Props {
   ogDescription: string;
   /** Optional class on the body element, for page-specific styling. */
   bodyClass?: string;
+  /** Keep the page out of search engine indexes (robots noindex). */
+  noindex?: boolean;
 }
 
-const { page, title, description, ogTitle, ogDescription, bodyClass } = Astro.props;
+const { page, title, description, ogTitle, ogDescription, bodyClass, noindex } = Astro.props;
 const ogUrl = `${site.domain}/${page === 'index.html' ? '' : page}`;
 
 const nav = [
@@ -29,6 +31,7 @@ const nav = [
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content={description}>
+{noindex && <meta name="robots" content="noindex">}
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#4F46E5">
 <meta property="og:type" content="website">
