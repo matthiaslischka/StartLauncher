@@ -12,10 +12,15 @@ interface Props {
   bodyClass?: string;
   /** Keep the page out of search engine indexes (robots noindex). */
   noindex?: boolean;
+  /** Resolve relative links against the site root (for 404.html, served at any path). */
+  absoluteBase?: boolean;
 }
 
-const { page, title, description, ogTitle, ogDescription, bodyClass, noindex } = Astro.props;
+const { page, title, description, ogTitle, ogDescription, bodyClass, noindex, absoluteBase } = Astro.props;
+// One URL per page. The site answers on /, /index.html, /docs and /docs.html alike; the
+// canonical names the one used in og:url and the sitemap (src/pages/sitemap.xml.ts).
 const ogUrl = `${site.domain}/${page === 'index.html' ? '' : page}`;
+const isHome = page === 'index.html';
 
 const nav = [
   { href: 'index.html#features', label: 'Features' },
@@ -29,9 +34,12 @@ const nav = [
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{absoluteBase && <base href={`${site.domain}/`}>}
 <title>{title}</title>
 <meta name="description" content={description}>
-{noindex && <meta name="robots" content="noindex">}
+{noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={ogUrl}>}
+{isHome && site.googleSiteVerification && <meta name="google-site-verification" content={site.googleSiteVerification}>}
+{isHome && site.bingSiteVerification && <meta name="msvalidate.01" content={site.bingSiteVerification}>}
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#4F46E5">
 <meta property="og:type" content="website">
@@ -50,6 +58,7 @@ const nav = [
 <link rel="stylesheet" href="styles.css">
 <script is:inline>(function(){var d=document.documentElement;d.className=d.className.replace("no-js","js");try{var t=localStorage.getItem("sl-theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t);}catch(e){}})();</script>
 <script is:inline src="site.js" defer></script>
+<slot name="head" />
 </head>
 <body class={bodyClass}>
 <a class="skip-link" href="#main">Skip to content</a>

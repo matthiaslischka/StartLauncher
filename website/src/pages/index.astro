@@ -56,23 +56,46 @@ const examples = [
   { name: 'backup', result: 'zips a folder into a timestamped backup' },
   { name: 'fix taskbar', result: 'restarts Windows Explorer when the taskbar hangs' },
 ];
+
+// Structured data for search engines (schema.org SoftwareApplication). Facts as on download.html.
+// No ratings or reviews: add aggregateRating only from real, visible reviews.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: site.name,
+  alternateName: 'StartLauncher',
+  description: 'Named shortcuts for URLs, apps, files, folders and CMD or PowerShell scripts as Windows Start Menu entries: press Win, type the name, press Enter.',
+  url: `${site.domain}/`,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Windows 10, Windows 11',
+  processorRequirements: 'x64',
+  softwareVersion: site.exampleVersion,
+  downloadUrl: `${site.github}/releases/latest`,
+  screenshot: `${site.domain}/assets/screenshots/main-light.png`,
+  image: `${site.domain}/assets/og-image.jpg`,
+  license: 'https://opensource.org/licenses/MIT',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR', description: 'Free for private, non-commercial use' },
+  author: { '@type': 'Person', name: site.author, url: site.authorUrl },
+  sameAs: [site.github],
+};
 ---
 <Base
   page="index.html"
   bodyClass="home"
   title="Start Launcher – Named Start Menu shortcuts for Windows"
-  description="Define named shortcuts for URLs, apps, files, folders and CMD or PowerShell scripts. Start Launcher turns them into Start Menu entries: press Win, type the name, press Enter. Nothing runs in the background."
+  description="Free Windows app: name your URLs, apps, folders and PowerShell or CMD scripts, then press Win, type the name, press Enter. No background process."
   ogTitle="Start Launcher – Named Start Menu shortcuts for Windows"
   ogDescription="Press Win, type the name, press Enter. URLs, apps, files, folders and scripts as real Start Menu entries, with no background process."
 >
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
 
   <!-- ===== Hero ===== -->
   <section class="hero" aria-labelledby="hero-title">
     <div class="container">
-      <p class="hero-tagline">Turn your Start Menu into a powerful shortcut launcher.</p>
+      <h1 id="hero-title" class="hero-tagline">Turn your Windows Start Menu into a powerful shortcut launcher.</h1>
       <!-- TODO: verify license/attribution of the rocket icon before publishing -->
       <img class="hero-logo" src="assets/logo.png" alt="Start Launcher logo" width="88" height="88">
-      <h1 id="hero-title" class="visually-hidden">Press Win, type a name, press Enter.</h1>
       <ul class="rotator" aria-label="Examples">
         {examples.map((ex) => (
           <li class="rot-item">

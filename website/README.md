@@ -21,6 +21,8 @@ src/pages/download.astro GitHub Releases + winget, requirements, SHA-256 check, 
 src/pages/license.astro MIT license, honor-system commercial license, third-party components
 src/pages/privacy.astro app and website privacy
 src/pages/legal.astro   legal notice (Impressum, § 5 ECG / § 25 MedienG), from matthiaslischka.at
+src/pages/404.astro     page not found (GitHub Pages serves it for missing URLs; noindex, <base> to the site root)
+src/pages/sitemap.xml.ts sitemap.xml: canonical URLs of the indexable pages (add new pages here)
 public/styles.css       shared styles; light/dark tokens on :root
 public/site.js          theme toggle (localStorage, try/catch), mobile menu, scroll story + reveal-on-scroll, screenshot and video lightboxes
 public/assets/          logo.png, favicon.ico, demo.mp4, demo-poster.jpg, og-image.jpg (social preview, source: tools/og/og-image.html), screenshots/*-light.png / *-dark.png
@@ -37,6 +39,12 @@ with `aria-current="page"` automatically. A new page is a new file in `src/pages
 Writing pages: `.astro` files are HTML, but `{` and `}` start an expression. To show a literal
 brace in text or code samples, write `{'{'}`. Inline scripts need `is:inline` so Astro leaves them
 alone.
+
+Search engines: every indexable page has `<link rel="canonical">` (the same URL as `og:url` and
+the sitemap), because GitHub Pages also answers on `/index.html`, `/docs` and so on. Pages with
+`noindex` get no canonical and stay out of the sitemap. The home page carries
+`SoftwareApplication` JSON-LD (in `index.astro`, passed to the layout's `head` slot). The
+verification tokens for Google Search Console and Bing Webmaster Tools go in `site.config.ts`.
 
 Behaviour notes:
 - Theme follows `prefers-color-scheme`; the header button overrides it and is remembered in

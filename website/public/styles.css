@@ -384,9 +384,10 @@ main { display: block; }
   .js .rot-item, .js .rot-item.is-out, .js .rot-item .rot-result { transform: none; }
   .rot-typed::after { animation: none; }
 }
-/* Small pull-quote tagline above the logo */
+/* Small pull-quote tagline above the logo (the page's h1: undo the heading styles) */
 .hero-tagline {
   max-width: 560px; margin: 0 auto 24px;
+  font-family: inherit; line-height: 1.6; letter-spacing: normal;
   font-size: clamp(0.98rem, 1.3vw, 1.08rem); font-style: italic; font-weight: 500; color: var(--fg-muted);
   text-wrap: balance;
 }

@@ -31,6 +31,12 @@ export const site = {
   // Version used in example commands (checksum, installer file name)
   exampleVersion: '2.2.1',
 
+  // Search engine ownership tokens (only the content value of the verification meta tag).
+  // Google Search Console: URL-prefix property for `domain` + '/', method "HTML tag".
+  // Bing Webmaster Tools: method "HTML Meta Tag". Empty = no tag is rendered.
+  googleSiteVerification: '',
+  bingSiteVerification: '',
+
   // Author: shown under the hero quote and in the footer, linked to the author's website
   author: 'Matthias Lischka',
   authorUrl: 'https://matthiaslischka.at',

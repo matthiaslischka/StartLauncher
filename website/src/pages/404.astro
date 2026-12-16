@@ -1,0 +1,29 @@
+---
+// GitHub Pages serves this for any missing URL under the site, at that URL. absoluteBase makes
+// the relative links (styles, nav, assets) resolve against the site root from any depth.
+import Base from '../layouts/Base.astro';
+---
+<Base
+  page="404.html"
+  noindex
+  absoluteBase
+  title="Page not found – Start Launcher"
+  description="This page does not exist. Start Launcher turns named shortcuts into Windows Start Menu entries."
+  ogTitle="Page not found – Start Launcher"
+  ogDescription="This page does not exist."
+>
+  <div class="container">
+    <div class="page-head">
+      <h1>Page not found</h1>
+      <p class="lead">There is nothing at this address. It may have moved, or the link has a typo.</p>
+    </div>
+    <div class="prose">
+      <ul>
+        <li><a href="index.html">Home</a>: what Start Launcher does</li>
+        <li><a href="docs.html">Documentation</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+        <li><a href="download.html">Download</a></li>
+      </ul>
+    </div>
+  </div>
+</Base>
