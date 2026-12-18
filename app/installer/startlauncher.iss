@@ -131,6 +131,8 @@ Type: filesandordirs; Name: "{app}"
 // use before installing; commercial shows where to get a license, but setup continues either way.
 // The answer is remembered (Inno "previous data" in the uninstall key), so upgrades skip the page.
 // Silent installs (winget, /VERYSILENT) never show wizard pages and keep the previous answer.
+// Inno still calls NextButtonClick in silent mode and aborts setup if it returns False, so the
+// "please choose" check must never run there (a fresh silent install has no answer).
 // ---------------------------------------------------------------------------------------------
 var
   UsagePage: TWizardPage;
@@ -210,7 +212,7 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  if (UsagePage <> nil) and (CurPageID = UsagePage.ID)
+  if (not WizardSilent) and (UsagePage <> nil) and (CurPageID = UsagePage.ID)
      and not PrivateRadio.Checked and not CommercialRadio.Checked then
   begin
     MsgBox('Please choose how you will use {#AppName}.', mbInformation, MB_OK);
